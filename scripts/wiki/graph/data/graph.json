@@ -2,12 +2,12 @@
   "version": 1,
   "wikiRoot": "wiki",
   "counts": {
-    "nodes": 8,
-    "edges": 18,
+    "nodes": 10,
+    "edges": 23,
     "byType": {
       "index": 3,
-      "journal": 1,
-      "plan": 1,
+      "journal": 2,
+      "plan": 2,
       "topic": 3
     }
   },
@@ -32,8 +32,20 @@
       "githubRefs": [],
       "bytes": 616,
       "degree": 7,
-      "x": 0,
-      "y": 1,
+      "x": 0.309017,
+      "y": 0.951057,
+      "size": 8
+    },
+    {
+      "id": "wiki/journal/2026-12-02-storybook-layout-drafts.md",
+      "label": "Template layout drafts in Storybook",
+      "type": "journal",
+      "aliases": [],
+      "githubRefs": [],
+      "bytes": 599,
+      "degree": 3,
+      "x": -0.309017,
+      "y": 0.951057,
       "size": 8
     },
     {
@@ -44,8 +56,8 @@
       "githubRefs": [],
       "bytes": 3394,
       "degree": 2,
-      "x": 0.707107,
-      "y": 0.707107,
+      "x": 0.809017,
+      "y": 0.587785,
       "size": 12
     },
     {
@@ -56,8 +68,20 @@
       "githubRefs": [],
       "bytes": 743,
       "degree": 5,
-      "x": -0.707107,
-      "y": 0.707107,
+      "x": -0.809017,
+      "y": 0.587785,
+      "size": 8
+    },
+    {
+      "id": "wiki/plans/2026-12-02-design-storybook-template-layout-drafts-5cbf7fa9ce.md",
+      "label": "Design Storybook template layout drafts",
+      "type": "plan",
+      "aliases": [],
+      "githubRefs": [],
+      "bytes": 594,
+      "degree": 3,
+      "x": -1,
+      "y": 0,
       "size": 8
     },
     {
@@ -66,10 +90,10 @@
       "type": "index",
       "aliases": [],
       "githubRefs": [],
-      "bytes": 950,
-      "degree": 3,
-      "x": -1,
-      "y": 0,
+      "bytes": 1253,
+      "degree": 4,
+      "x": -0.809017,
+      "y": -0.587785,
       "size": 12
     },
     {
@@ -80,8 +104,8 @@
       "githubRefs": [],
       "bytes": 3267,
       "degree": 5,
-      "x": -0.707107,
-      "y": -0.707107,
+      "x": -0.309017,
+      "y": -0.951057,
       "size": 8
     },
     {
@@ -92,8 +116,8 @@
       "githubRefs": [],
       "bytes": 4955,
       "degree": 7,
-      "x": 0,
-      "y": -1,
+      "x": 0.309017,
+      "y": -0.951057,
       "size": 8
     },
     {
@@ -102,10 +126,10 @@
       "type": "topic",
       "aliases": [],
       "githubRefs": [],
-      "bytes": 4826,
-      "degree": 5,
-      "x": 0.707107,
-      "y": -0.707107,
+      "bytes": 8650,
+      "degree": 8,
+      "x": 0.809017,
+      "y": -0.587785,
       "size": 8
     }
   ],
@@ -139,11 +163,25 @@
       "relation": "topic"
     },
     {
+      "id": "3aa903ec9f8c0d11",
+      "source": "wiki/journal/2026-12-02-storybook-layout-drafts.md",
+      "target": "wiki/topics/module-delivery.md",
+      "type": "link",
+      "relation": "link"
+    },
+    {
       "id": "527064c4b283dc6a",
       "source": "wiki/plans/2026-11-30-initialize-the-lattice-wiki-and-record-the-builder-design-9f6a903b65.md",
       "target": "wiki/topics/module-delivery.md",
       "type": "topic",
       "relation": "topic"
+    },
+    {
+      "id": "5c29a744a71a34ad",
+      "source": "wiki/plans/INDEX.md",
+      "target": "wiki/plans/2026-12-02-design-storybook-template-layout-drafts-5cbf7fa9ce.md",
+      "type": "link",
+      "relation": "link"
     },
     {
       "id": "5c6f60d521689253",
@@ -167,6 +205,13 @@
       "relation": "link"
     },
     {
+      "id": "6413c9f8ae60bdde",
+      "source": "wiki/plans/2026-12-02-design-storybook-template-layout-drafts-5cbf7fa9ce.md",
+      "target": "wiki/topics/module-delivery.md",
+      "type": "topic",
+      "relation": "topic"
+    },
+    {
       "id": "74ddb461be46db62",
       "source": "wiki/journal/2026-11-30-foundation.md",
       "target": "wiki/topics/module-delivery.md",
@@ -179,6 +224,13 @@
       "target": "wiki/plans/2026-11-30-initialize-the-lattice-wiki-and-record-the-builder-design-9f6a903b65.md",
       "type": "link",
       "relation": "link"
+    },
+    {
+      "id": "8b4877bbd821b7b0",
+      "source": "wiki/journal/2026-12-02-storybook-layout-drafts.md",
+      "target": "wiki/plans/2026-12-02-design-storybook-template-layout-drafts-5cbf7fa9ce.md",
+      "type": "plan",
+      "relation": "plan"
     },
     {
       "id": "8ed55f5ccf7a6c49",
@@ -207,6 +259,13 @@
       "target": "wiki/topics/artifacts-and-questions.md",
       "type": "link",
       "relation": "link"
+    },
+    {
+      "id": "c4d8abac10228f02",
+      "source": "wiki/journal/2026-12-02-storybook-layout-drafts.md",
+      "target": "wiki/topics/module-delivery.md",
+      "type": "topic",
+      "relation": "topic"
     },
     {
       "id": "ce458378d710218d",
