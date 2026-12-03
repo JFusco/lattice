@@ -101,7 +101,8 @@ export const cms = {
     examples: [
       { id: 'templates-welcome', title: 'Templates/Welcome page', source: 'stories.tsx', exportName: 'HTMLBlock' },
       { id: 'components-named', title: 'Components/Named', source: 'stories.tsx', exportName: 'HTMLBlock', name: 'Catalog display name' },
-      { id: 'components-broken', title: 'Components/Broken', source: 'stories.tsx', exportName: 'Broken' },
+      { id: 'primitives-text', title: 'Primitives/Text', source: 'stories.tsx', exportName: 'HTMLBlock' },
+      { id: 'styleguide-tokens', title: 'Styleguide/Tokens', source: 'stories.tsx', exportName: 'HTMLBlock' },
     ],
     modules: [{
       id: 'modules-intro', title: 'Introduction', source: 'stories.tsx', exportName: 'HTMLBlock', model: 'Intro',
@@ -139,10 +140,6 @@ export const cms = {
   const { storybookDir, designChecks } = await buildStorybookCatalog(dir, input, build);
   assert.deepEqual(designChecks?.map(({ status }) => status), ['passed']);
 
-  const [broken] = await checkBuiltStorybookDesign(storybookDir, [{ ...shellCheck, story: 'components-broken--broken' }]);
-  assert.equal(broken.status, 'failed');
-  assert.match(broken.error ?? '', /Storybook reported/);
-
   const server = createHttpServer(async (req, res) => {
     try {
       const path = new URL(req.url!, 'http://127.0.0.1').pathname.slice(1);
@@ -164,9 +161,14 @@ export const cms = {
         await page.goto(origin + '/iframe.html?viewMode=story&id=' + story);
         await page.getByText('Function rendered with fixture args', { exact: true }).waitFor();
       }
+      await page.goto(origin + '/?path=/story/templates-welcome--html-block');
+      const groups = page.locator('.sidebar-subheading:visible');
+      const expectedGroups = ['Styleguide', 'Primitives', 'Components', 'Modules', 'Templates'];
+      await groups.nth(expectedGroups.length - 1).waitFor();
+      assert.deepEqual((await groups.allTextContents()).map((label) => label.trim()), expectedGroups);
       await page.goto(origin + '/iframe.html?viewMode=story&id=modules-intro--content-types');
       const row = page.getByRole('row', { name: /Title/ });
-      await row.getByText('Not native — proposed', { exact: true }).waitFor();
+      await row.getByText('Proposed field', { exact: true }).waitFor();
       assert.ok(await row.getByText('Proposed', { exact: true }).isVisible());
       assert.ok(await page.getByText('Pending confirmation', { exact: true }).isVisible());
       assert.doesNotMatch(await page.locator('main').innerText(), /Confirmed|proposed-(template|field|rendering|validator)/);
@@ -182,6 +184,13 @@ export const cms = {
   await assert.rejects(buildStorybookCatalog(dir, {
     ...input, catalog: { ...withoutChecks, modules: [{ ...catalog.modules[0], model: 'Missing' }] },
   }, build), /binding story failed: modules-intro--content-types/);
+  const brokenStory = { id: 'components-broken', title: 'Components/Broken', source: 'stories.tsx', exportName: 'Broken' };
+  await assert.rejects(buildStorybookCatalog(dir, {
+    ...input, catalog: { ...withoutChecks, examples: [...catalog.examples, brokenStory] },
+  }, build), /Storybook story failed: components-broken--broken/);
+  const [broken] = await checkBuiltStorybookDesign(storybookDir, [{ ...shellCheck, story: 'components-broken--broken' }]);
+  assert.equal(broken.status, 'failed');
+  assert.match(broken.error ?? '', /Storybook reported/);
 });
 
 test(

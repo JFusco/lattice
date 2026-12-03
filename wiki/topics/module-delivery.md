@@ -27,7 +27,7 @@ Create or extend the starter's local `.storybook/` configuration. Load the produ
 
 Generate required story subjects from the accepted spec. A section overview supplies orientation. Coverage requires a populated story for the required subject, and browser behavior requires an executed assertion. For a directory, the primitive can own the button focus state, the filter group can own keyboard selection, the directory module can own filtering and empty results, and the template can expose alignment problems with adjacent sections. Track visual comparison, browser results, and connected CMS read-back as distinct evidence.
 
-A template with several modules can publish a catalog that puts Preview, Specification, and Content Types & CMS Bindings under each module. The catalog uses the real preview exports and the starter’s typed field models. Module specs excerpt the accepted revision and link to the template’s shared acceptance criteria. Declare design checks with a source locator, viewport and concrete CSS expectations when the build should verify Figma layout or interaction states before acceptance.
+A template with several modules can publish a catalog that puts Preview, Specification, and Content Types & CMS Bindings under each module. The catalog uses the real preview exports and the starter’s typed field models. Module specs excerpt the accepted revision and link to the template’s shared acceptance criteria. The build opens every declared story in Chromium and requires each module’s CMS bindings table to render. Declare design checks with a source locator, viewport and concrete CSS expectations when the build should verify Figma layout or interaction states before acceptance.
 
 ## Arrange a template in Storybook
 

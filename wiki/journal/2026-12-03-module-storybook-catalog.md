@@ -6,6 +6,6 @@ issue: 'https://github.com/jfusco/lattice/issues/25'
 
 # Per-module Storybook documentation and visual checks
 
-The [module catalog](../topics/module-delivery.md#one-storybook-per-generated-site-application) builds story groups from the starter’s existing preview exports. Module specifications retain the accepted revision and link to the applicable shared criteria. Content types and CMS bindings use the same typed field information as the fixture. The catalog verifies the generated story index and keeps the full-page view under Templates.
+The [module catalog](../topics/module-delivery.md#one-storybook-per-generated-site-application) builds story groups from the starter’s existing preview exports. Module specifications retain the accepted revision and link to the applicable shared criteria. Content types and CMS bindings use the same typed field information as the fixture. The catalog verifies the generated story index, keeps the full-page view under Templates, and opens every declared story in Chromium. A failed preview or missing binding table blocks the build receipt.
 
 A catalog can carry source-backed design checks for the built canvas. A private rehearsal exercised the emitted stories and compared computed styles at source viewport sizes, including hover, focus, and reduced motion. The check records expected and observed CSS values with each source locator.

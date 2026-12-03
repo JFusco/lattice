@@ -60,7 +60,7 @@ export function ContentTypesView({ name, modelKey, model, maxima }: {
                 <td>{field.type}</td>
                 <td>{field.required}<div className="doc-meta">{basis[field.basis] ?? field.basis}</div></td>
                 <td>{typeof max === 'number' && <p>Recommended maximum of {max} characters</p>}{max === null && <p>Preview the full value</p>}{field.guidance && <p>{field.guidance}</p>}{max === undefined && !field.guidance && '—'}</td>
-                <td>{proposed ? 'Not native — proposed' : <>
+                <td>{proposed ? 'Proposed field' : <>
                   {field.nativeConfirmation ?? 'Pending'}
                   <div className="doc-meta">Validator {field.liveValidator ?? 'pending'}</div>
                   {(field.templateId || field.fieldId) && <code>{[field.templateId, field.fieldId].filter(Boolean).join(' / ')}</code>}

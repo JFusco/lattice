@@ -44,6 +44,7 @@ const valid = compileContract(object({
   }, ['story', 'viewport', 'source', 'selector', 'css']) },
 }, ['title', 'examples', 'modules', 'bindings']));
 const q = JSON.stringify;
+const groups = ['Styleguide', 'Primitives', 'Components', 'Modules', 'Templates'];
 const renderer = new URL('./templates/specification/Specification.tsx', import.meta.url);
 const definitions = new URL('./templates/specification/ContentTypes.tsx', import.meta.url);
 const preserveRender = "...(typeof Original === 'function' ? { render: Original } : {})";
@@ -119,7 +120,12 @@ export async function buildStorybookCatalog(
   }
   try {
     await write('main.ts', `import base from ${importPath(await reviewedSource('.storybook/main.ts'))};\nexport default { ...base, stories: ['./*.stories.tsx'] };`);
-    await write('preview.ts', `export { default } from ${importPath(await reviewedSource('.storybook/preview.ts'))};`);
+    await write('preview.ts', [
+      `import base from ${importPath(await reviewedSource('.storybook/preview.ts'))};`,
+      'export default { ...base, parameters: { ...base.parameters, options: { ...base.parameters?.options,',
+      `storySort: { order: ${q(groups)} },`,
+      '} } };',
+    ].join('\n'));
     await write('Specification.tsx', await readFile(renderer, 'utf8'));
     await write('ContentTypes.tsx', await readFile(definitions, 'utf8'));
     const moduleName = importPath(await reviewedSource(catalog.bindings.source));
@@ -190,8 +196,9 @@ export async function buildStorybookCatalog(
     if (catalog.designChecks?.some((check) => !expected.has(check.story)))
       throw new Error('Design check names a story outside the catalog');
     const { checkBuiltStorybookDesign } = await import('./design-check.ts');
-    const bindingStories = catalog.modules.map((item) => toId(item.id, 'Content Types'));
-    const results = await checkBuiltStorybookDesign(storybookDir, catalog.designChecks ?? [], bindingStories);
+    const bindingStories = new Set(catalog.modules.map((item) => toId(item.id, 'Content Types')));
+    const renderChecks = [...expected.keys()].map((id) => ({ id, binding: bindingStories.has(id) }));
+    const results = await checkBuiltStorybookDesign(storybookDir, catalog.designChecks ?? [], renderChecks);
     const failures = results.filter((result) => result.status === 'failed');
     if (failures.length) throw new Error('Storybook design checks failed: ' + JSON.stringify(failures));
     return { storybookDir, indexSource, designChecks: catalog.designChecks && results };

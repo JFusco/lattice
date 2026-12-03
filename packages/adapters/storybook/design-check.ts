@@ -16,6 +16,8 @@ export type StorybookDesignCheck = {
   css: Record<string, string>;
 };
 
+type StoryRenderCheck = { id: string; binding: boolean };
+
 type RenderWindow = Window & { latticeStoryRender?: { error?: string } };
 type StoryFinished = { storyId: string; status: string };
 
@@ -50,19 +52,19 @@ async function openStory(page: Page, storybook: URL, story: string) {
 }
 
 /** Check evidenced design values in the built story canvas at its actual viewport. */
-export async function checkStorybookDesign(origin: string, checks: StorybookDesignCheck[], bindingStories: readonly string[] = []) {
-  if (!checks.length && !bindingStories.length) throw new Error('Storybook verification needs at least one expectation');
+export async function checkStorybookDesign(origin: string, checks: StorybookDesignCheck[], renderChecks: readonly StoryRenderCheck[] = []) {
+  if (!checks.length && !renderChecks.length) throw new Error('Storybook verification needs at least one expectation');
   const storybook = new URL(origin);
   if (!storybook.pathname.endsWith('/')) storybook.pathname += '/';
   const browser = await chromium.launch();
   try {
-    for (const story of bindingStories) {
+    for (const { id, binding } of renderChecks) {
       const page = await browser.newPage();
       try {
-        await openStory(page, storybook, story);
-        await page.getByRole('region', { name: 'Field bindings table', exact: true }).waitFor({ timeout: 5_000 });
+        await openStory(page, storybook, id);
+        if (binding) await page.getByRole('region', { name: 'Field bindings table', exact: true }).waitFor({ timeout: 5_000 });
       } catch (cause) {
-        throw new Error('Storybook binding story failed: ' + story, { cause });
+        throw new Error('Storybook ' + (binding ? 'binding story' : 'story') + ' failed: ' + id, { cause });
       } finally {
         await page.close();
       }
@@ -107,7 +109,7 @@ export async function checkStorybookDesign(origin: string, checks: StorybookDesi
   }
 }
 
-export async function checkBuiltStorybookDesign(directory: string, checks: StorybookDesignCheck[], bindingStories?: readonly string[]) {
+export async function checkBuiltStorybookDesign(directory: string, checks: StorybookDesignCheck[], renderChecks?: readonly StoryRenderCheck[]) {
   const server = createServer(async (req, res) => {
     try {
       const path = new URL(req.url!, 'http://127.0.0.1').pathname;
@@ -123,7 +125,7 @@ export async function checkBuiltStorybookDesign(directory: string, checks: Story
   try {
     const address = server.address();
     if (!address || typeof address === 'string') throw new Error('Storybook design preview did not bind');
-    return await checkStorybookDesign('http://127.0.0.1:' + address.port, checks, bindingStories);
+    return await checkStorybookDesign('http://127.0.0.1:' + address.port, checks, renderChecks);
   } finally {
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));

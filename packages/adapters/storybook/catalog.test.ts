@@ -93,6 +93,8 @@ test('the catalog keeps each module preview, scoped specification and binding to
   let config: string | undefined;
   const built = buildStorybookCatalog(root, input, async (directory) => {
     config = directory;
+    const preview = await readFile(join(directory, 'preview.ts'), 'utf8');
+    assert.match(preview, /storySort: \{ order: \["Styleguide","Primitives","Components","Modules","Templates"\]/);
     const story = await readFile(join(directory, 'modules-intro.stories.tsx'), 'utf8');
     assert.match(story, /title: "Modules\/Introduction"/);
     assert.match(story, /export default \{ \.\.\.originalMeta/);
@@ -109,7 +111,7 @@ test('the catalog keeps each module preview, scoped specification and binding to
   window.__STORYBOOK_ADDONS_CHANNEL__ = {
     on(event, listener) {
       if (event === 'storyFinished') queueMicrotask(() => listener({
-        storyId: 'modules-intro--content-types', status: 'success'
+        storyId: new URLSearchParams(location.search).get('id'), status: 'success'
       }));
     }
   };
