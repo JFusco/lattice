@@ -2,7 +2,7 @@
 
 ## Run the synthetic pilot
 
-Run `pnpm lattice demo` to generate a private starter, build Next.js and Storybook from a Git commit, execute Vitest, arrange a verified fixture placement in Chromium and read back the published synthetic result. The output includes a JSON receipt, test logs and a screenshot. Add `--carousel` to generate and exercise the optional Motion and Embla gallery. Use `--output /absolute/private/path` for a chosen destination or `--serve` to inspect the built site. Use `pnpm lattice starter create /absolute/private/path` to generate the starter alone.
+Run `pnpm lattice demo` to generate a private starter, build Next.js and Storybook from a Git commit, execute Vitest, arrange a verified fixture placement in Chromium and read back the published synthetic result. The output includes a JSON receipt, test logs and a screenshot. Add `--carousel` to generate and exercise the optional Motion and Embla gallery. Use `--output /absolute/private/path` for a chosen destination or `--serve` to inspect the built site. Use `pnpm lattice starter create /absolute/private/path [--carousel]` to generate the starter alone.
 
 ## Start the worker
 

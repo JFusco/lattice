@@ -6,13 +6,14 @@ try {
       await (await import('../../packages/adapters/storybook/demo.ts')).demoCommands(args);
       break;
     case 'starter': {
-      const [action, directory, bindingsImport] = args;
+      const [action, directory, ...options] = args;
       if (!directory) throw new Error('Expected an absolute private starter path');
       const generator = await import('../../packages/adapters/storybook/generate.ts');
-      if (action === 'create') console.log(await generator.generateSyntheticStarter(directory));
-      else if (action === 'attach' && bindingsImport)
-        console.log(await generator.generateStorybookIntegration(directory, { bindingsImport }));
-      else throw new Error('Usage: lattice starter create DIR | attach DIR RELATIVE_BINDINGS_IMPORT');
+      if (action === 'create' && (options.length === 0 || (options.length === 1 && options[0] === '--carousel')))
+        console.log(await generator.generateSyntheticStarter(directory, { carousel: options.includes('--carousel') }));
+      else if (action === 'attach' && options.length === 1)
+        console.log(await generator.generateStorybookIntegration(directory, { bindingsImport: options[0] }));
+      else throw new Error('Usage: lattice starter create DIR [--carousel] | attach DIR RELATIVE_BINDINGS_IMPORT');
       break;
     }
     case 'skills':
