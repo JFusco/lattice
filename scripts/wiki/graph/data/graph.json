@@ -29,8 +29,15 @@
       "label": "Repository wiki and initial builder design",
       "type": "journal",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 616,
+      "githubRefs": [
+        {
+          "repository": "jfusco/lattice",
+          "kind": "issue",
+          "number": 1,
+          "url": "https://github.com/jfusco/lattice/issues/1"
+        }
+      ],
+      "bytes": 723,
       "degree": 7,
       "x": 0.5,
       "y": 0.866025,
@@ -41,8 +48,15 @@
       "label": "Builder runtime and delivery evidence",
       "type": "journal",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 1911,
+      "githubRefs": [
+        {
+          "repository": "jfusco/lattice",
+          "kind": "issue",
+          "number": 1,
+          "url": "https://github.com/jfusco/lattice/issues/1"
+        }
+      ],
+      "bytes": 2018,
       "degree": 4,
       "x": 0,
       "y": 1,
@@ -53,8 +67,15 @@
       "label": "Template layout drafts in Storybook",
       "type": "journal",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 844,
+      "githubRefs": [
+        {
+          "repository": "jfusco/lattice",
+          "kind": "issue",
+          "number": 1,
+          "url": "https://github.com/jfusco/lattice/issues/1"
+        }
+      ],
+      "bytes": 951,
       "degree": 3,
       "x": -0.5,
       "y": 0.866025,

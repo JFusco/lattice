@@ -1,6 +1,8 @@
 ---
 topics: [module-delivery]
 plans: [2026-12-02-design-storybook-template-layout-drafts-5cbf7fa9ce.md]
+issue: 'https://github.com/jfusco/lattice/issues/1'
+issues: ['https://github.com/jfusco/lattice/issues/1']
 ---
 
 # Template layout drafts in Storybook

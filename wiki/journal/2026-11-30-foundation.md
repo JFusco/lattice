@@ -1,6 +1,8 @@
 ---
 topics: [artifacts-and-questions, module-delivery, agent-routing]
 plans: [2026-11-30-initialize-the-lattice-wiki-and-record-the-builder-design-9f6a903b65.md]
+issue: 'https://github.com/jfusco/lattice/issues/1'
+issues: ['https://github.com/jfusco/lattice/issues/1']
 ---
 
 # Repository wiki and initial builder design

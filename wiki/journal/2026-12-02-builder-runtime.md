@@ -1,6 +1,8 @@
 ---
 topics: [module-delivery, artifacts-and-questions, agent-routing]
 plans: [2026-12-02-implement-the-reusable-site-builder-runtime-0c221bada7.md]
+issue: 'https://github.com/jfusco/lattice/issues/1'
+issues: ['https://github.com/jfusco/lattice/issues/1']
 ---
 
 # Builder runtime and delivery evidence
