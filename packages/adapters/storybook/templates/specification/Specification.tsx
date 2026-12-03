@@ -4,7 +4,13 @@ type SpecificationData = {
   name: string;
   revision: string;
   mapping?: { decision: string; reason: string };
-  fields: string[];
+  fields: {
+    name: string;
+    type?: string;
+    required?: boolean;
+    source?: string;
+    recommendedMaxCharacters?: number;
+  }[];
   checks: string[];
   criteria: { id: string; behavior: string; verification: string[] }[];
 };
@@ -28,11 +34,25 @@ function SpecificationView({ data }: { data: SpecificationData }) {
         {data.fields.length > 0 && (
           <>
             <h3 className="mt-4 font-semibold">CMS fields</h3>
-            <ul className="ms-6 list-disc">
+            <p className="mt-1 text-sm">Confirm required fields in the live CMS. Character recommendations are authoring guidance.</p>
+            <dl className="mt-3 grid gap-3">
               {data.fields.map((field, index) => (
-                <li key={index}>{field}</li>
+                <div key={index} className="break-words">
+                  <dt className="font-medium">{field.name}</dt>
+                  <dd className="text-sm">
+                    <span>{field.type ?? 'Type pending'}</span>
+                    {' · '}
+                    <span>{field.required === undefined ? 'Requirement pending' : field.required ? 'Required' : 'Optional'}</span>
+                    {field.source && <span>{' · '}{field.source}</span>}
+                  </dd>
+                  {field.recommendedMaxCharacters !== undefined && (
+                    <dd className="text-sm">
+                      Recommended maximum of {field.recommendedMaxCharacters} characters
+                    </dd>
+                  )}
+                </div>
               ))}
-            </ul>
+            </dl>
           </>
         )}
         <h3 className="mt-4 font-semibold">Checks</h3>

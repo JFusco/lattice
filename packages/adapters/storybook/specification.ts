@@ -2,9 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { link, lstat, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { safeId } from '../../contracts/private.ts';
-import type { ModuleSpec } from '../../engines/specification/model.ts';
+import type { FieldAuthoring, ModuleSpec } from '../../engines/specification/model.ts';
 
 const template = new URL('./templates/specification/Specification.tsx', import.meta.url);
+const authoringSources: Record<FieldAuthoring['source'], string> = {
+  'starter-contract': 'Starter contract',
+  'functional-specification': 'Functional specification',
+  proposed: 'Proposed',
+};
 
 export async function buildStorybookWithSpecification(
   directory: string,
@@ -26,7 +31,13 @@ export async function buildStorybookWithSpecification(
     name: spec.name,
     revision,
     mapping: spec.mapping && { decision: spec.mapping.decision, reason: spec.mapping.reason },
-    fields: spec.fields.map(({ name }) => name),
+    fields: spec.fields.map(({ name, authoring }) => ({
+      name,
+      type: authoring?.type,
+      required: authoring?.required,
+      source: authoring && authoringSources[authoring.source],
+      recommendedMaxCharacters: authoring?.recommendedMaxCharacters,
+    })),
     checks: spec.checks,
     criteria: spec.requirements.map(({ id, behavior, verification }) => ({
       id,
