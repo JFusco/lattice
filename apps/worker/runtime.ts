@@ -1,5 +1,7 @@
 import { DBOSClient } from '@dbos-inc/dbos-sdk';
+import pg from 'pg';
 import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import { appVersion } from '../../packages/orchestration/run.ts';
 import type { Run, State } from '../../packages/orchestration/run.ts';
 import { runDirectory, safeId } from '../../packages/contracts/private.ts';
@@ -31,11 +33,30 @@ export async function worker() {
   await import('./module-workflow.ts');
   const { closeReviewServers } = await import('./operations.ts');
   const version = appVersion();
+  const systemDatabaseUrl = dbUrl();
+  // Concurrent first launches otherwise race on the SDK's CREATE INDEX CONCURRENTLY migrations.
+  // The session lock is released on disconnect, including after a worker is killed.
+  const migrationConnection = new pg.Client({ connectionString: systemDatabaseUrl });
+  await migrationConnection.connect();
+  try {
+    // A blocked SQL statement itself holds a snapshot that a concurrent index build can wait on.
+    while (true) {
+      const lock = await migrationConnection.query(
+        "SELECT pg_try_advisory_lock(hashtext('lattice.dbos.migrations')) AS acquired",
+      );
+      if (lock.rows[0].acquired) break;
+      await delay(200);
+    }
+    await DBOS.migrate(systemDatabaseUrl);
+  } finally {
+    await migrationConnection.end();
+  }
   DBOS.setConfig({
     name: APP,
     applicationVersion: version,
     executorID: process.env.LATTICE_EXECUTOR_ID || 'local-' + version,
-    systemDatabaseUrl: dbUrl(),
+    systemDatabaseUrl,
+    runMigrations: false,
     runAdminServer: false,
   });
   await DBOS.launch();
