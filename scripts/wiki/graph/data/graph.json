@@ -2,12 +2,12 @@
   "version": 1,
   "wikiRoot": "wiki",
   "counts": {
-    "nodes": 10,
-    "edges": 23,
+    "nodes": 12,
+    "edges": 30,
     "byType": {
       "index": 3,
-      "journal": 2,
-      "plan": 2,
+      "journal": 3,
+      "plan": 3,
       "topic": 3
     }
   },
@@ -32,8 +32,20 @@
       "githubRefs": [],
       "bytes": 616,
       "degree": 7,
-      "x": 0.309017,
-      "y": 0.951057,
+      "x": 0.5,
+      "y": 0.866025,
+      "size": 8
+    },
+    {
+      "id": "wiki/journal/2026-12-02-builder-runtime.md",
+      "label": "Builder runtime and delivery evidence",
+      "type": "journal",
+      "aliases": [],
+      "githubRefs": [],
+      "bytes": 713,
+      "degree": 4,
+      "x": 0,
+      "y": 1,
       "size": 8
     },
     {
@@ -44,8 +56,8 @@
       "githubRefs": [],
       "bytes": 844,
       "degree": 3,
-      "x": -0.309017,
-      "y": 0.951057,
+      "x": -0.5,
+      "y": 0.866025,
       "size": 8
     },
     {
@@ -56,8 +68,8 @@
       "githubRefs": [],
       "bytes": 3394,
       "degree": 2,
-      "x": 0.809017,
-      "y": 0.587785,
+      "x": 0.866025,
+      "y": 0.5,
       "size": 12
     },
     {
@@ -68,8 +80,8 @@
       "githubRefs": [],
       "bytes": 743,
       "degree": 5,
-      "x": -0.809017,
-      "y": 0.587785,
+      "x": -0.866025,
+      "y": 0.5,
       "size": 8
     },
     {
@@ -85,15 +97,27 @@
       "size": 8
     },
     {
+      "id": "wiki/plans/2026-12-02-implement-the-reusable-site-builder-runtime-0c221bada7.md",
+      "label": "Implement the reusable site builder runtime",
+      "type": "plan",
+      "aliases": [],
+      "githubRefs": [],
+      "bytes": 951,
+      "degree": 4,
+      "x": -0.866025,
+      "y": -0.5,
+      "size": 8
+    },
+    {
       "id": "wiki/plans/INDEX.md",
       "label": "Plan ledger",
       "type": "index",
       "aliases": [],
       "githubRefs": [],
-      "bytes": 1253,
-      "degree": 4,
-      "x": -0.809017,
-      "y": -0.587785,
+      "bytes": 1639,
+      "degree": 5,
+      "x": -0.5,
+      "y": -0.866025,
       "size": 12
     },
     {
@@ -102,10 +126,10 @@
       "type": "topic",
       "aliases": [],
       "githubRefs": [],
-      "bytes": 3267,
-      "degree": 5,
-      "x": -0.309017,
-      "y": -0.951057,
+      "bytes": 3523,
+      "degree": 6,
+      "x": 0,
+      "y": -1,
       "size": 8
     },
     {
@@ -114,10 +138,10 @@
       "type": "topic",
       "aliases": [],
       "githubRefs": [],
-      "bytes": 4955,
-      "degree": 7,
-      "x": 0.309017,
-      "y": -0.951057,
+      "bytes": 5345,
+      "degree": 9,
+      "x": 0.5,
+      "y": -0.866025,
       "size": 8
     },
     {
@@ -126,10 +150,10 @@
       "type": "topic",
       "aliases": [],
       "githubRefs": [],
-      "bytes": 10097,
-      "degree": 8,
-      "x": 0.809017,
-      "y": -0.587785,
+      "bytes": 10483,
+      "degree": 10,
+      "x": 0.866025,
+      "y": -0.5,
       "size": 8
     }
   ],
@@ -149,9 +173,37 @@
       "relation": "link"
     },
     {
+      "id": "1dd5a0982d67a651",
+      "source": "wiki/journal/2026-12-02-builder-runtime.md",
+      "target": "wiki/topics/module-delivery.md",
+      "type": "topic",
+      "relation": "topic"
+    },
+    {
+      "id": "24050603ce80c53d",
+      "source": "wiki/journal/2026-12-02-builder-runtime.md",
+      "target": "wiki/plans/2026-12-02-implement-the-reusable-site-builder-runtime-0c221bada7.md",
+      "type": "plan",
+      "relation": "plan"
+    },
+    {
+      "id": "303cc1d18465d4a5",
+      "source": "wiki/journal/2026-12-02-builder-runtime.md",
+      "target": "wiki/topics/agent-routing.md",
+      "type": "topic",
+      "relation": "topic"
+    },
+    {
       "id": "355b085344694472",
       "source": "wiki/INDEX.md",
       "target": "wiki/MECHANICS.md",
+      "type": "link",
+      "relation": "link"
+    },
+    {
+      "id": "35645bef3acfcc05",
+      "source": "wiki/plans/INDEX.md",
+      "target": "wiki/plans/2026-12-02-implement-the-reusable-site-builder-runtime-0c221bada7.md",
       "type": "link",
       "relation": "link"
     },
@@ -208,6 +260,20 @@
       "id": "6413c9f8ae60bdde",
       "source": "wiki/plans/2026-12-02-design-storybook-template-layout-drafts-5cbf7fa9ce.md",
       "target": "wiki/topics/module-delivery.md",
+      "type": "topic",
+      "relation": "topic"
+    },
+    {
+      "id": "72706ff26c4c0e55",
+      "source": "wiki/journal/2026-12-02-builder-runtime.md",
+      "target": "wiki/topics/artifacts-and-questions.md",
+      "type": "topic",
+      "relation": "topic"
+    },
+    {
+      "id": "73fc0343b9a0bb84",
+      "source": "wiki/plans/2026-12-02-implement-the-reusable-site-builder-runtime-0c221bada7.md",
+      "target": "wiki/topics/artifacts-and-questions.md",
       "type": "topic",
       "relation": "topic"
     },
@@ -294,6 +360,13 @@
       "target": "wiki/topics/artifacts-and-questions.md",
       "type": "link",
       "relation": "link"
+    },
+    {
+      "id": "f83f3fa520f51e2d",
+      "source": "wiki/plans/2026-12-02-implement-the-reusable-site-builder-runtime-0c221bada7.md",
+      "target": "wiki/topics/module-delivery.md",
+      "type": "topic",
+      "relation": "topic"
     }
   ]
 }

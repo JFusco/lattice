@@ -1,0 +1,6 @@
+@theme {
+  --font-sans: 'Source Sans 3', system-ui, sans-serif;
+  --font-serif: 'Spectral', Georgia, serif;
+  --text-title: clamp(1.35rem, 2vw, 2rem);
+  --text-display: clamp(2.2rem, 4vw, 4rem);
+}

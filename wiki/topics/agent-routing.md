@@ -17,3 +17,7 @@ Codex chat is the pilot entry point. A Lattice agent adapter will invoke Claude 
 Workers have a direct module discussion channel as described in [artifact intake and open questions](./artifacts-and-questions.md). Peer advice travels with its provenance. A write permission is local to the worker's assigned workspace or the authorized adapter.
 
 Use DBOS and PostgreSQL to checkpoint execution and wait for assignments or human answers. Record an operation key before an external write. If the provider commits but the response is lost, reconcile the target before retrying. Start with the local host bridge. Introduce A2A at the boundary of an independently deployed worker that needs protocol-level task exchange. [DBOS workflow guarantees](https://docs.dbos.dev/typescript/tutorials/workflow-tutorial) · [A2A specification](https://a2a-protocol.org/v1.0.0/specification/)
+
+## Pinned review roles
+
+The implementation reviewer and repair writer use separate Claude sessions. Codex adjudicates findings and authors focused Vitest cases after implementation. The commit that matches the terminal review is the input to both builds.

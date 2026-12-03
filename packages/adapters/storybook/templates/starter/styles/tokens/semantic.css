@@ -1,0 +1,8 @@
+@theme inline {
+  --color-forest: var(--journal-pine);
+  --color-ink: var(--journal-charcoal);
+  --color-paper: var(--journal-white);
+  --color-canvas: var(--journal-sand);
+  --color-rule: var(--journal-sage);
+  --color-focus: var(--journal-blue);
+}

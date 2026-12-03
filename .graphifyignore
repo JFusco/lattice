@@ -1,0 +1,13 @@
+*
+!apps/
+!apps/**
+!packages/
+!packages/**
+**/node_modules/
+**/node_modules/**
+**/*.test.ts
+**/*.test.tsx
+**/templates/**
+**/storybook-static/**
+**/.next/**
+**/test-results/**

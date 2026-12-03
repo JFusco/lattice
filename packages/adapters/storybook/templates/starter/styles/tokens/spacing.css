@@ -1,0 +1,6 @@
+@theme {
+  --spacing-gutter: clamp(1rem, 4vw, 3rem);
+  --spacing-copy: 0.75rem;
+  --spacing-panel: clamp(1.25rem, 3.5vw, 2.5rem);
+  --container-page: 84rem;
+}

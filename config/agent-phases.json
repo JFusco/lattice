@@ -1,10 +1,31 @@
 {
   "version": 1,
   "profiles": {
-    "coordinator": { "runner": "codex", "model": "gpt-6.2-astra", "effort": "high" },
-    "claudeSpecialist": { "runner": "claude-code", "model": "claude-opus-5-5", "effort": "high" },
-    "testAuthor": { "runner": "codex", "model": "gpt-6.2-sol", "effort": "high" },
-    "independentReviewer": { "runner": "codex", "model": "gpt-6.2-astra", "effort": "xhigh" }
+    "coordinator": {
+      "runner": "codex",
+      "model": "gpt-6.2-astra",
+      "effort": "high"
+    },
+    "claudeSpecialist": {
+      "runner": "claude-code",
+      "model": "claude-opus-5-5",
+      "effort": "high"
+    },
+    "testAuthor": {
+      "runner": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
+    "independentReviewer": {
+      "runner": "claude-code",
+      "model": "claude-opus-5-5",
+      "effort": "high"
+    },
+    "reviewCoordinator": {
+      "runner": "codex",
+      "model": "gpt-6.2-astra",
+      "effort": "xhigh"
+    }
   },
   "phases": {
     "coordinate": "coordinator",
@@ -15,6 +36,7 @@
     "write-unit-tests": "testAuthor",
     "review-implementation": "independentReviewer",
     "review-cms-and-accessibility": "claudeSpecialist",
-    "repair-implementation": "claudeSpecialist"
+    "repair-implementation": "claudeSpecialist",
+    "adjudicate-review": "reviewCoordinator"
   }
 }

@@ -34,3 +34,7 @@ Persist the question ID, module and spec revision, evidence, options and their c
 Persist the attributable answer before acknowledging it. Resume the same run through a durable signal. A duplicate reply cannot start a second build. If the spec moved while the question was open, check the answer against the current revision before applying it. Record the decision in the spec, regenerate the affected acceptance criteria, and revisit only work that consumed the changed decision. Verify this by closing the originating chat, answering in a new session, and checking that the answered question and the unaffected module both retain their progress.
 
 See [module delivery](./module-delivery.md) and [agent roles](./agent-routing.md). The engineering rationale for bounded assignments and durable workflow messages is documented in [Anthropic's multi-agent report](https://www.anthropic.com/research/multi-agent-research-system) and [DBOS workflow communication](https://docs.dbos.dev/typescript/tutorials/workflow-communication).
+
+## Runtime storage
+
+With PostgreSQL configured, the worker stores original bytes, source revisions, paragraph or cell evidence, accepted specifications, criterion records and phase telemetry in the private database. Each test result names the code commit and spec revision it exercised. Source recovery and acceptance inspection commands are in the [runtime guide](../../docs/runtime.md).

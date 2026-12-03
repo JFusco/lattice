@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+@import './tokens/colors.css';
+@import './tokens/semantic.css';
+@import './tokens/spacing.css';
+@import './tokens/breakpoints.css';
+@import './tokens/typography.css';
+@layer base {
+  body {
+    @apply bg-canvas text-ink font-sans;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+}

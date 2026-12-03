@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:17
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_DB: lattice
+      POSTGRES_USER: lattice
+      POSTGRES_PASSWORD: ${LATTICE_POSTGRES_PASSWORD:?Set a local PostgreSQL password}
+    volumes:
+      - lattice-db:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U lattice -d lattice]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+volumes:
+  lattice-db: {}

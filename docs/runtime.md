@@ -1,0 +1,66 @@
+# Builder runtime
+
+## Run the synthetic pilot
+
+Run `pnpm lattice demo` to generate a private starter, build Next.js and Storybook from a Git commit, execute Vitest, arrange a verified fixture placement in Chromium and read back the published synthetic result. The output includes a JSON receipt, test logs and a screenshot. Add `--carousel` to generate and exercise the optional Motion and Embla gallery. Use `--output /absolute/private/path` for a chosen destination or `--serve` to inspect the built site. Use `pnpm lattice starter create /absolute/private/path` to generate the starter alone.
+
+## Start the worker
+
+Use Node 24.14 or later and pnpm 10.33. Install dependencies with `pnpm install --frozen-lockfile`. The CLI runs through `pnpm lattice`. Set `LATTICE_HOME` to an absolute private directory outside the public checkout when overriding the default `~/.lattice`.
+
+Point `DBOS_SYSTEM_DATABASE_URL` to the private PostgreSQL database used by every CLI and worker for this project. The role needs permission to create the DBOS and Lattice tables. For a local disposable database, set `LATTICE_POSTGRES_PASSWORD` and run `docker compose up -d --wait postgres`. Use the same URL-encoded password in the connection URL. Run `pnpm lattice run worker` in a separate terminal. Both the CLI and the worker require access to the same private worktree/build storage for code delivery.
+
+```sh
+pnpm lattice target providers
+pnpm lattice target connect synthetic --synthetic
+pnpm lattice target test synthetic
+pnpm lattice run create --id first-build --synthetic
+pnpm lattice artifact import first-build ./brief.md --id brief
+pnpm lattice run scope first-build
+# Use the printed digest to approve the scope.
+pnpm lattice run approve first-build --scope-digest "$SCOPE_DIGEST"
+pnpm lattice run start first-build
+pnpm lattice run resume first-build
+```
+
+The synthetic workflow exercises a pending human question. Resume returns its full answer command and the expected question IDs. Run that command with the developer’s actual reply on stdin. A new shell can resume the same build. A real agent run uses `--input <private-build.json>` with the target name, module IDs, objectives, source IDs, private starter repository and base commit, owned implementation and test files, and authorized check commands. Install the pinned review helper with `sh scripts/setup-review.sh` and official frontend skills with `pnpm lattice skills sync` before dispatching model work. Start from a starter with a committed lockfile and configured Next.js, Storybook and Vitest commands.
+
+## Records and recovery
+
+PostgreSQL holds DBOS execution state and, with a configured database, imported original bytes, source revisions and extracted evidence, functional specs, acceptance criteria, layout draft selections and phase telemetry. The `lattice` schema separates application records from DBOS internals. A spec revision identifies the precise requirements and artifact versions it used. Test evidence includes the criterion ID, test title, lane and code commit. Unknown provider usage stays unreported.
+
+```sh
+pnpm lattice artifact list first-build
+pnpm lattice spec show first-build feature
+pnpm lattice run telemetry first-build
+pnpm lattice run acceptance first-build "$GIT_COMMIT"
+pnpm lattice artifact export-original first-build brief "$REVISION" ./restored-brief.md
+```
+
+An offline artifact import without a database writes a private file record. Set the database URL consistently before importing into a worker run. Keychain and environment credential values remain outside the database. Git is authoritative for source. Keep private build outputs, enrolled connection configuration, worker skill caches and external review artifacts available across process restarts. Back up PostgreSQL and persistent workspace storage together. The local worker and draft server are intended for a trusted private environment.
+
+## Build, arrange and verify
+
+The delivery worker verifies the reviewed source commit, builds the application and Storybook, then opens a private session for an approved layout. Use `run arrange <id>`, open the session, move a bound instance, save and explicitly select a draft revision. Use `run deliver <id>` for delivery. Staging verification reads the built route independently. Provider inspection reports unsupported writes during target qualification.
+
+The synthetic fixture can exercise native-shaped fields, cross-column moves, publication races and stale output locally. Read the actual verification receipt for the target, data source, build and rendered result. Connected delivery requires enrollment and capability proof for the selected environment.
+
+## Frontend and test contracts
+
+Lattice reads the installed CMS field vocabulary, UI Design Brain catalog, accessibility standards and upstream Vercel skills. The engine pins skill revisions and verifies downloaded Git blobs. Design aliases can describe multiple patterns. `lattice spec map <run> <term>` returns applicable naming evidence and matching renderings from the captured inventory. Import an authorized Migrator naming vocabulary privately with `lattice spec import-vocabulary <run> <checkout>`. Use `lattice spec accessibility <run> <contract-id>` for the applicable accessibility requirements.
+
+Keep App Router route files thin. Fetch content on the server and isolate interactive work in the smallest client component. Colocate data mapping, rendering, stories and tests by feature. The app and Storybook consume the same Tailwind theme, with breakpoints, spacing, typography, primitive colors and semantic aliases in separate files. Use the native field wrappers for editability. Generate page-owned JSON-LD from visible content and inspect the script in server-rendered HTML.
+
+Write browser assertions alongside the production component and its stories. After implementation, use Vitest for state, field transformation and conditional rendering behavior. Give each criterion an ID and declare its applicable evidence lanes. Passing test evidence requires an executed assertion for that ID against the reviewed commit. Layout, focus, pointer movement, SSR output, and published CMS values have their own checks.
+
+[Next.js Server and Client Components](https://nextjs.org/docs/app/getting-started/server-and-client-components) · [Next.js JSON-LD](https://nextjs.org/docs/app/guides/json-ld) · [Vercel React skills](https://github.com/vercel-labs/agent-skills) · [Vitest](https://vitest.dev/guide/)
+
+## Designer motion references
+
+Import a Figma Make **Download code** ZIP or an exported project directory with `lattice artifact import <run> <path> --id <module-motion>`. The reader records file and line locations for animation triggers, transitions, spring parameters, durations and reduced-motion branches. It reads source as data. Use a separate stable ID for each desktop or mobile reference. Set `--viewport mobile|tablet|desktop` and optionally `--preview <https-url>` to pair the source with the designer’s viewport and interactive preview. These fields participate in the sample revision. Reimport a revised sample using the same ID to make old evidence identifiable. A shared Make link uses Figma’s authenticated MCP resource flow when a token is available. A native binary snapshot or inaccessible preview remains a reference until exported source is supplied. A browser interaction supplies proof of the implemented animation.
+
+## Other CMS targets
+
+Use `lattice target connect <name>` for guided enrollment. Contentstack enrolls the stack's region, environment UID and branch, with separate management and delivery credential references. Optimizely SaaS enrolls its application and environment with a management credential reference. The provider owns asset identity, locale and capability qualification. Run `lattice target test <name>` to inspect the current target. Synthetic tests cover matching an existing asset by digest, scope and locale and reading back its native revision.
+
+For SitecoreAI add-only module registration, first run `lattice target plan-registration <name> <manifest>` and `lattice target check-registration <name> <manifest-digest>`. Enroll the approved module, manifest/plan digests, provisioner revision and principal in the private run input. `lattice run register <id>` uses worker credentials, checks the environment and reads native fields back. A resumed run reconciles an ambiguous creation before it may send another write. Other mutations require their own qualified capabilities.

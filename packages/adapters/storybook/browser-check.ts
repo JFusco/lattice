@@ -1,0 +1,278 @@
+import { randomUUID } from 'node:crypto';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { once } from 'node:events';
+import { mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { createServer } from 'node:net';
+import { execFile, spawn } from 'node:child_process';
+import { promisify } from 'node:util';
+import type { AddressInfo } from 'node:net';
+import { chromium } from 'playwright';
+import { generateSyntheticStarter } from './generate.ts';
+import { createLayoutReviewServer } from './worker.ts';
+import { initialDraft } from '../../engines/composition/index.ts';
+import { inventory as base } from '../../engines/composition/fixtures/field-notes.ts';
+import type { Page } from 'playwright';
+const execute = promisify(execFile);
+
+test(
+  'AC-FIELDNOTE-2 and AC-LAYOUT-1: reviewed production module, arrangement and immutable draft selection',
+  { timeout: 210_000 },
+  async (t) => {
+    const dir = await mkdtemp(join(tmpdir(), 'lattice-render-'));
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    const starter = await generateSyntheticStarter(join(dir, 'starter'), { carousel: true });
+    await symlink(resolve(import.meta.dirname, 'node_modules'), join(starter, 'node_modules'), 'dir');
+    const env = { ...process.env, NEXT_TELEMETRY_DISABLED: '1', STORYBOOK_DISABLE_TELEMETRY: '1' };
+    // Use the frozen workspace's package binaries. The generated private project supports independent install.
+    async function bin(name: string, args: string[]) {
+      try {
+        await execute(join(starter, 'node_modules', '.bin', name), args, {
+          cwd: starter,
+          env,
+          maxBuffer: 12 * 1024 * 1024,
+        });
+      } catch (error) {
+        throw Error(
+          name +
+            ' failed: ' +
+            String(error) +
+            '\n' +
+            (error as { stdout: string }).stdout +
+            (error as { stderr: string }).stderr,
+        );
+      }
+    }
+    await bin('vitest', ['run', 'components']);
+    await Promise.all([
+      bin('next', ['build', '--webpack']),
+      bin('storybook', ['build', '--disable-telemetry']),
+    ]);
+    await execute(
+      process.execPath,
+      ['--test', 'tests/field-note.browser.mjs', 'tests/carousel.browser.mjs'],
+      { cwd: starter, env },
+    );
+    const probe = createServer();
+    probe.listen(0, '127.0.0.1');
+    await once(probe, 'listening');
+    const nextPort = (probe.address() as AddressInfo).port;
+    await new Promise<void>((ok) => probe.close(() => ok()));
+    const app = spawn(
+      join(starter, 'node_modules', '.bin/next'),
+      ['start', '--hostname', '127.0.0.1', '--port', String(nextPort)],
+      { cwd: starter, env, stdio: 'ignore' },
+    );
+    t.after(async () => {
+      if (app.exitCode === null && app.signalCode === null) {
+        const done = once(app, 'exit');
+        app.kill();
+        await done;
+      }
+    });
+    let html = '';
+    for (let i = 0; i < 100 && !html; i++) {
+      try {
+        const res = await fetch('http://127.0.0.1:' + nextPort);
+        if (res.ok) html = await res.text();
+      } catch {
+        /* Wait for Next startup. */
+      }
+      if (!html) await new Promise((ok) => setTimeout(ok, 100));
+    }
+    assert.match(html, /<h2[^>]*>Coastal path<\/h2>/);
+    const gallery = await fetch('http://127.0.0.1:' + nextPort + '/gallery');
+    assert.equal(gallery.status, 200);
+    assert.match(await gallery.text(), /Notes from the trail/);
+    const json = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] ?? '';
+    assert.deepEqual(JSON.parse(json), {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      inLanguage: 'en',
+      name: 'Field notes',
+    });
+    const storybookDir = join(starter, 'storybook-static');
+    const index = JSON.parse(await readFile(join(storybookDir, 'index.json'), 'utf8'));
+    const entries = Object.values(index.entries) as { title: string }[];
+    for (const group of ['Styleguide', 'Primitives', 'Components', 'Modules', 'Templates'])
+      assert.ok(entries.some((e) => e.title.startsWith(group + '/')));
+    const inventory = structuredClone(base);
+    const header = inventory.slots.find((s) => s.id === 'header')!;
+    const left = inventory.slots.find((s) => s.id === 'left')!;
+    const related = {
+      ...left,
+      id: 'related',
+      label: 'Related',
+      axis: 'stack' as const,
+      order: [] as string[],
+    };
+    inventory.slots.push(related);
+    const coast = inventory.placements.find((p) => p.uid === 'coast')!;
+    for (const [uid, binding, remove] of [
+      ['orphan', 'unbound', 'verified'],
+      ['shared', 'shared', 'verified'],
+      ['uncertain', 'verified', 'unknown'],
+    ] as const) {
+      inventory.placements.push({ ...coast, uid, binding, remove, fields: { heading: { value: uid } } });
+      related.order.push(uid);
+    }
+    inventory.slots.push({
+      ...left,
+      id: 'incompatible',
+      label: 'Incompatible',
+      order: [],
+      allowedDefinitions: [],
+    });
+    inventory.slots.push({
+      ...left,
+      id: 'below-header',
+      label: 'Below header',
+      order: ['protected-child'],
+      parentUid: header.order[0],
+    });
+    inventory.placements.push({
+      ...coast,
+      uid: 'protected-child',
+      fields: { heading: { value: 'Nested header' } },
+    });
+    const build = {
+      runId: 'browser-run-' + randomUUID(),
+      target: inventory.target,
+      buildId: 'tested-build',
+      commit: 'verified-fixture',
+      storybookDir,
+    };
+    const review = createLayoutReviewServer({ directory: dir, build, inventory });
+    await review.ready;
+    review.server.listen(0, '127.0.0.1');
+    await once(review.server, 'listening');
+    t.after(
+      () =>
+        new Promise<void>((ok) => {
+          review.server.closeAllConnections();
+          review.server.close(() => ok());
+        }),
+    );
+    const origin = 'http://127.0.0.1:' + (review.server.address() as AddressInfo).port;
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    async function open() {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 1000 } });
+      const page = await context.newPage();
+      page.setDefaultTimeout(7_000);
+      await page.goto(origin + '/session/' + review.issueSession());
+      await page.goto(
+        origin + '/builds/tested-build/iframe.html?id=templates-two-column--arrange-layout&viewMode=story',
+      );
+      await page.getByRole('button', { name: 'Arrange layout' }).click();
+      await page.getByRole('button', { name: 'Save draft' }).waitFor();
+      return page;
+    }
+    async function choose(page: Page, name: string, dest: string) {
+      await page.getByRole('button', { name: 'Move ' + name, exact: true }).click();
+      await page.getByLabel('Destination').selectOption({ label: dest });
+      await page.getByRole('button', { name: 'Move here' }).click();
+    }
+    const page = await open();
+    // The story uses the same production details/summary and SDK field renderer as Next.
+    await page.locator('[data-uid="coast"] summary').click();
+    assert.ok(await page.getByText('The trail opens at low tide.').isVisible());
+    assert.ok(await page.getByRole('heading', { name: 'Nested header' }).isVisible());
+    for (const name of ['header', 'footer', 'orphan', 'shared', 'uncertain', 'Nested header']) {
+      assert.equal(await page.getByRole('button', { name: 'Move ' + name, exact: true }).count(), 0);
+    }
+    const body = initialDraft(inventory);
+    const api = origin + '/runs/' + build.runId + '/layout-drafts';
+    async function post(url: string, doc: unknown) {
+      return page.request.post(url, { data: doc, headers: { Origin: origin } });
+    }
+    for (const [uid, fromSlotId, toSlotId] of [
+      ['footer', 'footer', 'right'],
+      ['orphan', 'related', 'right'],
+      ['shared', 'related', 'right'],
+      ['uncertain', 'related', 'right'],
+      ['protected-child', 'below-header', 'right'],
+      ['coast', 'left', 'below-header'],
+      ['coast', 'left', 'incompatible'],
+    ]) {
+      const bad = { ...body, moves: [{ uid, fromSlotId, toSlotId, position: 0 }] };
+      assert.equal((await post(api, { previousRevision: 0, draft: bad })).status(), 409);
+    }
+    assert.equal(
+      (await post(api, { previousRevision: 0, draft: { ...body, target: 'wrong' } })).status(),
+      409,
+    );
+    assert.equal(
+      (await post(api.replace(build.runId, 'another-run'), { previousRevision: 0, draft: body })).status(),
+      404,
+    );
+    await page
+      .getByRole('button', { name: 'Move Coastal path', exact: true })
+      .dragTo(page.locator('[data-gap="left-2"]'));
+    await page.waitForFunction(
+      () => document.querySelector('[data-slot="left"] > [data-uid]')?.getAttribute('data-uid') === 'ridge',
+    );
+    assert.deepEqual(
+      await page
+        .locator('[data-slot="left"] > [data-uid]')
+        .evaluateAll((els) => els.map((el) => el.getAttribute('data-uid'))),
+      ['ridge', 'coast'],
+    );
+    await page.reload();
+    await page.getByRole('button', { name: 'Arrange layout' }).click();
+    // Actual pointer drag from the row into a previously empty column.
+    const handle = page.getByRole('button', { name: 'Move Coastal path', exact: true });
+    const gap = page.locator('[data-gap="right-0"]');
+    await handle.dragTo(gap);
+    await page.locator('[data-slot="right"] [data-uid="coast"]').waitFor();
+    assert.match((await page.getByRole('status').first().textContent()) ?? '', /Coastal path|Unsaved/);
+    await page.route('**/layout-drafts', (route) => route.abort());
+    await page.getByRole('button', { name: 'Save draft' }).click();
+    await page
+      .locator('output')
+      .filter({ hasText: /Unsaved ·/ })
+      .waitFor();
+    assert.ok(await page.locator('[data-slot="right"] [data-uid="coast"]').isVisible());
+    await page.unroute('**/layout-drafts');
+    await page.getByRole('button', { name: 'Save draft' }).click();
+    await page.getByText('Saved · revision 1', { exact: true }).waitFor();
+    await choose(page, 'Ridge walk', 'Right · position 1');
+    // Keyboard-only reordering within a vertical stack.
+    await handle.focus();
+    await page.keyboard.press('Enter');
+    const menu = page.getByRole('combobox', { name: 'Destination' });
+    assert.ok(await menu.evaluate((el) => document.activeElement === el));
+    await menu.press('r');
+    assert.equal(await menu.locator('option:checked').innerText(), 'Right · position 1');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    assert.ok(await handle.evaluate((el) => document.activeElement === el));
+    assert.deepEqual(
+      await page
+        .locator('[data-slot="right"] > [data-uid]')
+        .evaluateAll((els) => els.map((e) => e.getAttribute('data-uid'))),
+      ['coast', 'ridge'],
+    );
+    await page.getByRole('button', { name: 'Save draft' }).click();
+    await page.getByText('Saved · revision 2', { exact: true }).waitFor();
+    await page.setViewportSize({ width: 380, height: 800 });
+    const columns = await page
+      .locator('[data-columns] > section')
+      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+    assert.ok(columns[1].y >= columns[0].bottom);
+    const fresh = await open();
+    await fresh.getByText('Saved · revision 2', { exact: true }).waitFor();
+    await fresh.getByLabel('Revision', { exact: true }).selectOption('1');
+    await fresh.getByRole('button', { name: 'Open revision' }).click();
+    await fresh.getByText('Saved · revision 1', { exact: true }).waitFor();
+    await fresh.getByRole('button', { name: 'Select for delivery' }).click();
+    await fresh.getByText(/Selected revision 1 for delivery/).waitFor();
+    const selected = await review.loadSelected();
+    assert.equal(selected.receipt.revision, 1);
+    assert.deepEqual(selected.draft.moves, [
+      { uid: 'coast', fromSlotId: 'left', toSlotId: 'right', position: 0 },
+    ]);
+  },
+);
