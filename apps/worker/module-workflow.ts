@@ -3,6 +3,7 @@ import { digest, verifyResult } from '../../packages/contracts/agents/index.ts';
 import type { WorkOrder } from '../../packages/contracts/agents/index.ts';
 import { assignment } from '../../packages/orchestration/assignment.ts';
 import type { Run, State, ModuleInput } from '../../packages/orchestration/run.ts';
+import { phaseProfile } from '../../packages/orchestration/run.ts';
 import type { Revision } from '../../packages/orchestration/revisions.ts';
 import { promoteCandidate } from '../../packages/adapters/agents/candidate.ts';
 import { finishCandidate } from './finish-candidate.ts';
@@ -94,7 +95,7 @@ async function processModule(
           assignmentId: order.assignmentId,
           stage,
           ...(task && { taskId: task.id }),
-          configured: run.profiles[run.phases[stage]],
+          configured: phaseProfile(run, module, stage, state.taskId),
           observed: outcome.observed,
           usage: outcome.usage,
         });

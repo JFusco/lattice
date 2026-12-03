@@ -15,6 +15,7 @@ export type ImplementationTask = {
   outputs: string[];
   readPaths?: string[];
   assetPaths?: string[];
+  profile?: string;
 };
 export type ModuleInput = {
   id: string;
@@ -115,7 +116,7 @@ const validInput = compileContract({
             items: {
               type: 'object', additionalProperties: false,
               required: ['id', 'objective', 'outputs'],
-              properties: { id, objective: text, outputs: strings, readPaths: strings, assetPaths: strings },
+              properties: { id, objective: text, outputs: strings, readPaths: strings, assetPaths: strings, profile: id },
             },
           },
           specificationSource: {
@@ -185,6 +186,13 @@ export function appVersion() {
 }
 export const moduleWorkflowId = (runId: string, moduleId: string) => 'lattice.' + runId + '.' + moduleId;
 
+export function phaseProfile(run: Run, module: ModuleInput, stage: string, taskId?: string) {
+  const task = stage === 'implement-module-and-stories'
+    ? module.implementationTasks?.find((item) => item.id === taskId)
+    : undefined;
+  return run.profiles[task?.profile ?? run.phases[stage]];
+}
+
 export async function writeImmutable(path: string, value: unknown) {
   const temp = path + '.' + randomUUID() + '.tmp';
   const file = await open(temp, 'wx', 0o600);
@@ -241,6 +249,10 @@ export async function createRun(idValue: string, mode: Run['mode'], input: unkno
   const routing = JSON.parse(
     await readFile(new URL('../../config/agent-phases.json', import.meta.url), 'utf8'),
   );
+  for (const task of config.modules.flatMap((module) => module.implementationTasks ?? [])) {
+    if (task.profile && !Object.hasOwn(routing.profiles, task.profile))
+      throw new Error('Unknown implementation profile for task ' + task.id);
+  }
   const run: Run = {
     ...config,
     id: idValue,

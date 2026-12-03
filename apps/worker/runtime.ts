@@ -2,7 +2,7 @@ import { DBOSClient } from '@dbos-inc/dbos-sdk';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import { appVersion } from '../../packages/orchestration/run.ts';
+import { appVersion, phaseProfile } from '../../packages/orchestration/run.ts';
 import type { Run, State } from '../../packages/orchestration/run.ts';
 import { runDirectory, safeId } from '../../packages/contracts/private.ts';
 import { activeRevision, generationWorkflowId } from '../../packages/orchestration/revisions.ts';
@@ -120,7 +120,7 @@ export async function status(run: Run) {
           moduleId: module.id,
           workflowStatus: status.status,
           ...state,
-          ...(state?.order && { configured: run.profiles[run.phases[state.order.stage]] }),
+          ...(state?.order && { configured: phaseProfile(run, module, state.order.stage, state.taskId) }),
         };
       }),
     );

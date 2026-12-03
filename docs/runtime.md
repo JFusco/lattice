@@ -29,7 +29,7 @@ The synthetic workflow exercises a pending human question. Resume returns its fu
 
 Add `implementationTasks` to the module when its production code and stories need separate assignments. Each task has an `id`, `objective`, and `outputs`. The tasks run in array order. Together their outputs must cover the module’s `implementation` list exactly once. Each task can provide `readPaths` for source files and `assetPaths` for tracked images under `public/`. Lattice supplies the images’ intrinsic dimensions and Git blob IDs from the task’s input commit.
 
-Each worker reads the previous accepted commit and writes only its assigned files. `run status` shows the active task and completed agent executions. Code and browser-test source complete before the separate Vitest author runs. Independent review and the build check cover the assembled revision.
+Each task uses the implementation phase profile unless its optional `profile` names another profile configured at enrollment. `run status` shows the active task and completed agent executions. Each worker reads the previous accepted commit and writes only its assigned files. Code and browser-test source complete before the separate Vitest author runs. Independent review and the build check cover the assembled revision.
 
 To carry an existing specification into a new run, provide `specificationSource` with its `runId`, `moduleId` and full `revision`. Import the same artifact revisions and evidence locators into the new run. Lattice checks the target name, inspects that target for the new run, and validates the stored specification against its new run inputs before handing it to a worker.
 

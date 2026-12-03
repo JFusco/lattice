@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { digest, assertOrder, checkAnswers, verifyResult } from '../contracts/agents/index.ts';
 import type { WorkOrder } from '../contracts/agents/index.ts';
 import { assignment } from './assignment.ts';
-import { createRun } from './run.ts';
+import { createRun, phaseProfile } from './run.ts';
 import type { BuildInput, State } from './run.ts';
 import { starterContext } from '../../apps/worker/build.ts';
 import { readStarterAssets } from '../../apps/worker/starter-assets.ts';
@@ -153,20 +153,24 @@ test('Each implementation task owns only its files and reads the previous sealed
       width: 24, height: 12, format: 'svg',
     }]);
     const first = { id: 'tokens', objective: 'Define tokens', outputs: ['tokens.css'] };
-    const second = { id: 'component', objective: 'Use tokens', outputs: ['component.tsx'], readPaths: ['tokens.css'] };
+    const second = { id: 'component', objective: 'Use tokens', profile: 'codexSpecialist', outputs: ['component.tsx'], readPaths: ['tokens.css'] };
     const input: BuildInput = {
       target: 'fixture', starter: { repo, base },
       modules: [{ id: 'page', objective: 'Build page', implementation: ['tokens.css', 'component.tsx'],
         tests: ['component.test.tsx'], implementationTasks: [first, second], readPaths: ['unshared.txt'] }],
     };
-    for (const invalid of [[first], [first, { ...second, outputs: first.outputs }], [first, { ...second, id: first.id }]]) {
+    for (const invalid of [[first], [first, { ...second, outputs: first.outputs }], [first, { ...second, id: first.id }],
+      [first, { ...second, profile: 'unconfigured' }]]) {
       await assert.rejects(createRun('invalid-split', 'agents', {
         ...input, modules: [{ ...input.modules[0], implementationTasks: invalid }],
-      }), /partition|Duplicate implementation task ID/);
+      }), /partition|Duplicate implementation task ID|Unknown implementation profile/);
     }
     const run = await createRun('valid-split', 'agents', input);
     const module = run.modules[0];
     const stage = 'implement-module-and-stories';
+    assert.deepEqual(phaseProfile(run, module, stage, first.id), run.profiles.claudeSpecialist);
+    assert.deepEqual(phaseProfile(run, module, stage, second.id), run.profiles.codexSpecialist);
+    assert.deepEqual(phaseProfile(run, module, 'write-unit-tests', second.id), run.profiles.testAuthor);
     const state: State = {
       runId: run.id, moduleId: module.id, phase: stage, status: 'working', taskId: first.id,
       decisions: [], dialogue: [], outputs: [], evidence: [], timeouts: 0,

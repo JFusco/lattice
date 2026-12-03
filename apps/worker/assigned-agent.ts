@@ -7,6 +7,7 @@ import type { Candidate } from '../../packages/adapters/agents/candidate.ts';
 import { listArtifacts } from '../../packages/engines/intake/index.ts';
 import { syntheticResult } from '../../packages/orchestration/assignment.ts';
 import type { Run, State, ModuleInput } from '../../packages/orchestration/run.ts';
+import { phaseProfile } from '../../packages/orchestration/run.ts';
 import { runCodeAttempt, starterContext } from './build.ts';
 import { readStarterAssets } from './starter-assets.ts';
 
@@ -39,7 +40,7 @@ async function invoke(
   peer: boolean,
 ): Promise<Outcome> {
   const role = peer ? 'coordinate' : order.stage;
-  const profile = run.profiles[run.phases[role]];
+  const profile = phaseProfile(run, module, role, state.taskId);
   if (!profile) throw new Error('No frozen runner profile for ' + role);
   if (run.mode === 'synthetic')
     return {
@@ -94,7 +95,7 @@ async function invoke(
 }
 export async function dispatch(run: Run, module: ModuleInput, order: WorkOrder, state: State, peer: boolean) {
   const started = performance.now();
-  const profile = run.profiles[run.phases[peer ? 'coordinate' : order.stage]];
+  const profile = phaseProfile(run, module, peer ? 'coordinate' : order.stage, state.taskId);
   const { recordEvent } = await import('../../packages/orchestration/telemetry.ts');
   const event = {
     id: digest([run.id, module.id, order.assignmentId, 'runner']),
