@@ -66,13 +66,18 @@ function scopeCheck(checks: string[], ref: Check, moduleId: string) {
   return check.slice(start, end).trim();
 }
 
+export function parseStorybookCatalog(value: unknown): StorybookCatalog {
+  if (!valid(value)) throw new Error('Invalid Storybook catalog: ' + JSON.stringify(valid.errors));
+  return value as StorybookCatalog;
+}
+
 export async function buildStorybookCatalog(
   directory: string,
-  input: { catalog: unknown; reviewedPaths: ReadonlySet<string>; spec: ModuleSpec; revision: string; specId: string },
+  input: { catalog: unknown; reviewedPaths: ReadonlySet<string>; spec: ModuleSpec; revision: string; specId: string; verifyDesignSources?: (checks: readonly StorybookDesignCheck[]) => void },
   build: (configDir: string) => Promise<void>,
 ) {
-  if (!valid(input.catalog)) throw new Error('Invalid Storybook catalog: ' + JSON.stringify(valid.errors));
-  const catalog = input.catalog as StorybookCatalog;
+  const catalog = parseStorybookCatalog(input.catalog);
+  input.verifyDesignSources?.(catalog.designChecks ?? []);
   if (!/^[a-z][a-z0-9-]*$/.test(input.specId)) throw new Error('Invalid catalog specification ID');
   const template = 'Templates/' + catalog.title;
   if (!catalog.examples.some((item) => item.title === template))
@@ -198,10 +203,12 @@ export async function buildStorybookCatalog(
     const { checkBuiltStorybookDesign } = await import('./design-check.ts');
     const bindingStories = new Set(catalog.modules.map((item) => toId(item.id, 'Content Types')));
     const renderChecks = [...expected.keys()].map((id) => ({ id, binding: bindingStories.has(id) }));
+    const fingerprint = input.verifyDesignSources
+      ? await (await import('./preview-artifact.ts')).storybookFingerprint(storybookDir) : undefined;
     const results = await checkBuiltStorybookDesign(storybookDir, catalog.designChecks ?? [], renderChecks);
     const failures = results.filter((result) => result.status === 'failed');
     if (failures.length) throw new Error('Storybook design checks failed: ' + JSON.stringify(failures));
-    return { storybookDir, indexSource, designChecks: catalog.designChecks && results };
+    return { storybookDir, indexSource, storybookFingerprint: fingerprint, renderedStories: renderChecks.map(({ id }) => id), designChecks: catalog.designChecks && results };
   } finally {
     await rm(config, { recursive: true, force: true });
   }

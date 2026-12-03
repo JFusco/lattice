@@ -41,7 +41,15 @@ export function assignment(
   const rule = stages[stage];
   if (!rule) throw new Error('Unknown assignment stage ' + stage);
   const ownedOutputs = task?.outputs ?? rule.paths;
-  const expectedResult = rule.instructions;
+  const expectedResult = [
+    rule.instructions,
+    ...(stage === 'implement-module-and-stories' && module.storybookCatalog && ownedOutputs.includes(module.storybookCatalog)
+      ? ['Include nonempty designChecks with a story ID, actual viewport, source {id, revision, locator} from the assigned Figma evidence, selector, and expected computed CSS. Cover the design states and responsive behavior affected by the work.']
+      : []),
+    ...(stage === 'implement-module-and-stories' && module.browserTests?.some((path) => ownedOutputs.includes(path))
+      ? ['Write node:test and Playwright acceptance tests using LATTICE_STORYBOOK_URL and LATTICE_APP_URL. Name the accepted browser criterion ID in each matching test and assert it against the built stories and application.']
+      : []),
+  ].join(' ');
   const inputDigest = digest({
     module,
     stage,

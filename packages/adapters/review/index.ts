@@ -8,6 +8,23 @@ import { frontendRequirements } from '../../engines/specification/frontend.ts';
 
 const exec = promisify(execFile);
 export const reviewRevision = '53ff577a6f6a234869403d852196e55c52d6496b';
+export type ClaudeReview = {
+  provider: 'claude';
+  model: string;
+  fingerprint: string;
+};
+
+export function completedClaudeReview(state: {
+  ledger?: { stage: string; agent?: { provider?: string; observed?: { model?: string } } }[];
+}, fingerprint: string): ClaudeReview {
+  const reviews = state.ledger?.filter(({ stage }) => stage === 'review' || stage === 'recheck') ?? [];
+  const model = 'claude-opus-5-5';
+  if (reviews[0]?.stage !== 'review' || !/^[a-f0-9]{64}$/.test(fingerprint) ||
+      reviews.some(({ agent }) => agent?.provider !== 'claude' || agent.observed?.model !== model))
+    throw new Error('The completed review must record Claude Opus 5.5 for every review and recheck');
+  return { provider: 'claude', model, fingerprint };
+}
+
 type Request = {
   runId: string;
   project: string;
@@ -75,6 +92,8 @@ export async function reviewCandidate(request: Request) {
       join(dir, 'requirements.md'),
       '--runs-dir',
       join(dir, 'runs'),
+      '--reviewer-provider',
+      'claude',
       '--reviewer-model',
       'claude-opus-5-5',
       '--reviewer-effort',
@@ -111,10 +130,16 @@ export async function reviewCandidate(request: Request) {
   }
   if (status.status !== 'complete')
     throw new Error('Review ' + status.status + '; resume the recorded helper run ' + helperRun);
+  const reviewState = JSON.parse(await readFile(join(helperRun, 'state.json'), 'utf8'));
+  // Check the recorded provider before committing any repairs from the helper.
+  completedClaudeReview(reviewState, reviewState.target_fingerprint);
   await git(project, 'add', '--', ...files);
   if (await git(project, 'diff', '--cached', '--name-only'))
     await git(project, 'commit', '-m', 'fix(module): apply reviewed repairs');
   const head = await git(project, 'rev-parse', 'HEAD');
-  await invoke('verify-target', helperRun, '--head', head, '--pr-base', base);
-  return { helperRun, head };
+  const verified = await invoke('verify-target', helperRun, '--head', head, '--pr-base', base);
+  if (verified.status !== 'PASS' || verified.head !== head)
+    throw new Error('The review helper could not verify the exact Git head');
+  const claude = completedClaudeReview(reviewState, verified.saved_fingerprint);
+  return { helperRun, head, claude };
 }

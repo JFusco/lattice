@@ -16,6 +16,7 @@ import { createLayoutReviewServer } from './worker.ts';
 import { buildStorybookWithSpecification } from './specification.ts';
 import { buildStorybookCatalog } from './catalog.ts';
 import { checkBuiltStorybookDesign } from './design-check.ts';
+import { runBrowserAcceptance } from './acceptance.ts';
 import type { StorybookDesignCheck } from './design-check.ts';
 import { streamStorybookFile } from './assets.ts';
 import { initialDraft, validateLayout } from '../../engines/composition/index.ts';
@@ -276,6 +277,23 @@ test(
       ['--test', 'tests/field-note.browser.mjs', 'tests/carousel.browser.mjs'],
       { cwd: starter, env },
     );
+    const acceptanceFile = 'tests/preview.browser.mjs';
+    await writeFile(join(starter, acceptanceFile), `
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+test('check both built previews', async () => {
+  const app = await fetch(process.env.LATTICE_APP_URL);
+  assert.match(await app.text(), /Coastal path/);
+  const book = await fetch(new URL('/index.json', process.env.LATTICE_STORYBOOK_URL));
+  assert.ok(Object.keys((await book.json()).entries).length);
+});`);
+    assert.deepEqual(
+      await runBrowserAcceptance(starter, join(starter, 'storybook-static'), [acceptanceFile]),
+      { files: [acceptanceFile], passed: 1, titles: ['check both built previews'] },
+    );
+    await writeFile(join(starter, acceptanceFile), 'export {};');
+    await assert.rejects(runBrowserAcceptance(starter, join(starter, 'storybook-static'), [acceptanceFile]),
+      /Every enrolled browser file must execute passing tests/);
     const probe = createServer();
     probe.listen(0, '127.0.0.1');
     await once(probe, 'listening');

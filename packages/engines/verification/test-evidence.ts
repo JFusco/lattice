@@ -45,6 +45,32 @@ export async function ingestVitest(
     return matched;
   });
 }
+export async function ingestBrowserChecks(
+  run: string,
+  moduleId: string,
+  revision: string,
+  head: string,
+  titles: string[],
+) {
+  return database(async (client) => {
+    const spec = await client.query<{ criterion_id: string; lanes: string[] }>(
+      'SELECT criterion_id,lanes FROM lattice.criteria WHERE run_id=$1 AND module_id=$2 AND revision=$3',
+      [run, moduleId, revision],
+    );
+    if (!spec.rowCount) throw new Error('Unknown specification for browser evidence');
+    const matched = spec.rows.filter(({ lanes }) => lanes.includes('browser')).map(({ criterion_id: criterionId }) => {
+      const title = titles.find((name) => name.split(/[^\w-]+/).includes(criterionId));
+      if (!title) throw new Error('Missing executed browser result for ' + criterionId);
+      return { criterionId, title };
+    });
+    for (const { criterionId, title } of matched)
+      await client.query(
+        "INSERT INTO lattice.check_evidence VALUES($1,$2,$3,$4,$5,'browser',$6,'passed') ON CONFLICT DO NOTHING",
+        [run, moduleId, revision, criterionId, head, title],
+      );
+    return matched;
+  });
+}
 export async function acceptanceReport(run: string, head: string, moduleId?: string) {
   return database(
     async (client) =>

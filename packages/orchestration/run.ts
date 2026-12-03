@@ -27,6 +27,7 @@ export type ModuleInput = {
   implementationTasks?: ImplementationTask[];
   specificationSource?: { runId: string; moduleId: string; revision: string };
   storybookCatalog?: string;
+  browserTests?: string[];
   tests?: string[];
 };
 export type BuildInput = {
@@ -129,6 +130,7 @@ const validInput = compileContract({
           },
           tests: strings,
           storybookCatalog: text,
+          browserTests: strings,
         },
       },
     },
@@ -212,6 +214,16 @@ export async function writeImmutable(path: string, value: unknown) {
     await unlink(temp);
   }
 }
+export function requirePreviewInputs(module: ModuleInput) {
+  if (!module.storybookCatalog) throw new Error('Agent previews require an enrolled Storybook catalog');
+  if (!module.browserTests?.length) throw new Error('Agent previews require enrolled browser test files');
+  for (const path of module.browserTests) {
+    checkOwnedPath(path);
+    if (!/\.browser\.[cm]?js$/.test(path) || !module.implementation?.includes(path))
+      throw new Error('Browser tests must be owned .browser.js, .browser.mjs or .browser.cjs implementation files');
+  }
+}
+
 export async function createRun(idValue: string, mode: Run['mode'], input: unknown): Promise<Run> {
   if (!/^[a-zA-Z0-9][A-Za-z0-9_-]{0,79}$/.test(idValue)) throw new Error('Invalid run ID');
   if (!validInput(input)) throw new Error('Invalid run input: ' + JSON.stringify(validInput.errors));
@@ -226,6 +238,7 @@ export async function createRun(idValue: string, mode: Run['mode'], input: unkno
     if ((m.implementation || m.tests) && !config.starter)
       throw new Error('Code assignments require a private starter and base');
     if (m.implementation && !m.tests) throw new Error('List owned post-implementation Vitest outputs');
+    if (mode === 'agents' && m.implementation) requirePreviewInputs(m);
     if (m.tests && !m.implementation) throw new Error('Unit-test assignments require implementation outputs');
     [...(m.readPaths ?? []), ...(m.implementation ?? []), ...(m.tests ?? [])].forEach(checkOwnedPath);
     if (m.storybookCatalog) {

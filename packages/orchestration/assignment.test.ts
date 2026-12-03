@@ -153,10 +153,11 @@ test('Each implementation task owns only its files and reads the previous sealed
       width: 24, height: 12, format: 'svg',
     }]);
     const first = { id: 'tokens', objective: 'Define tokens', outputs: ['tokens.css'] };
-    const second = { id: 'component', objective: 'Use tokens', profile: 'codexSpecialist', outputs: ['component.tsx'], readPaths: ['tokens.css'] };
+    const second = { id: 'component', objective: 'Use tokens', profile: 'codexSpecialist', outputs: ['component.tsx', 'tests/page.browser.mjs'], readPaths: ['tokens.css'] };
     const input: BuildInput = {
       target: 'fixture', starter: { repo, base },
-      modules: [{ id: 'page', objective: 'Build page', implementation: ['tokens.css', 'component.tsx'],
+      modules: [{ id: 'page', objective: 'Build page', implementation: ['tokens.css', 'component.tsx', 'tests/page.browser.mjs'],
+        storybookCatalog: 'storybook-catalog.json', browserTests: ['tests/page.browser.mjs'],
         tests: ['component.test.tsx'], implementationTasks: [first, second], readPaths: ['unshared.txt'] }],
     };
     for (const invalid of [[first], [first, { ...second, outputs: first.outputs }], [first, { ...second, id: first.id }],

@@ -35,7 +35,7 @@ export async function finishCandidate(run: Run, state: State, module: ModuleInpu
           : [state.generation ? 'reviewed-build-' + state.generation + '.json' : 'reviewed-build.json'],
         expectedResult: review
           ? 'Independently verified Git head'
-          : 'Checked Next and Storybook build receipt',
+          : 'Checked build receipt with the Claude, Figma and browser evidence for the preview',
       };
       await save(state);
       try {

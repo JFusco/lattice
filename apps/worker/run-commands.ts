@@ -209,6 +209,8 @@ export async function runCommands(args: string[]) {
     print(await relay(run, rest.slice(1), action));
   else if (action === 'register') print(await operation('register', run.id, run.version));
   else if (action === 'arrange' || action === 'deliver') {
+    if (action === 'arrange' && run.mode === 'agents' && !(await (await import('./build.ts')).reviewedBuild(run)))
+      throw new Error('The Storybook preview requires a completed Claude review and passing Figma and browser checks');
     const { values } = parseArgs({ args: rest.slice(1), options: { heading: { type: 'string' } } });
     print(await operation(action, run.id, run.version, values.heading));
   } else throw new Error('Unknown run command: ' + action);

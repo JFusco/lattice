@@ -1,10 +1,8 @@
 import { chromium } from 'playwright';
 import type { Page } from 'playwright';
 import { CONFIG_ERROR, STORY_ERRORED, STORY_FINISHED, STORY_MISSING, STORY_THREW_EXCEPTION } from 'storybook/internal/core-events';
-import { createServer } from 'node:http';
-import { once } from 'node:events';
 import type { Evidence } from '../../contracts/agents/index.ts';
-import { streamStorybookFile } from './assets.ts';
+import { withStorybookServer } from './preview-server.ts';
 
 export type StorybookDesignCheck = {
   story: string;
@@ -110,24 +108,5 @@ export async function checkStorybookDesign(origin: string, checks: StorybookDesi
 }
 
 export async function checkBuiltStorybookDesign(directory: string, checks: StorybookDesignCheck[], renderChecks?: readonly StoryRenderCheck[]) {
-  const server = createServer(async (req, res) => {
-    try {
-      const path = new URL(req.url!, 'http://127.0.0.1').pathname;
-      if (!await streamStorybookFile(directory, decodeURIComponent(path.slice(1)), res))
-        res.writeHead(404).end();
-    } catch {
-      if (res.headersSent) res.destroy();
-      else res.writeHead(404).end();
-    }
-  });
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  try {
-    const address = server.address();
-    if (!address || typeof address === 'string') throw new Error('Storybook design preview did not bind');
-    return await checkStorybookDesign('http://127.0.0.1:' + address.port, checks, renderChecks);
-  } finally {
-    server.closeAllConnections();
-    await new Promise<void>((resolve) => server.close(() => resolve()));
-  }
+  return withStorybookServer(directory, (origin) => checkStorybookDesign(origin, checks, renderChecks));
 }
