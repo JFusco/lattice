@@ -5,7 +5,7 @@ import { assignment } from '../../packages/orchestration/assignment.ts';
 import type { Run, State, ModuleInput } from '../../packages/orchestration/run.ts';
 import type { Revision } from '../../packages/orchestration/revisions.ts';
 import { promoteCandidate } from '../../packages/adapters/agents/candidate.ts';
-import { reviewAndBuild } from './build.ts';
+import { finishCandidate } from './finish-candidate.ts';
 import { sources, refs, dispatch, coordinatorWorkflow } from './assigned-agent.ts';
 import { logTransition, save, waitForCommand } from './questions.ts';
 
@@ -210,24 +210,7 @@ async function processModule(
       }
     }
   }
-  if (state.candidate) {
-    state.phase = 'review-implementation';
-    state.order = { ...state.order!, stage: state.phase };
-    for (;;) {
-      try {
-        const build = await DBOS.runStep(() => reviewAndBuild(run, state, module), {
-          name: 'verify-review-and-build',
-        });
-        state.deliveryHead = build.commit;
-        break;
-      } catch (error) {
-        state.status = 'blocked';
-        state.reason = (error as Error).message;
-        await save(state);
-        await waitForCommand(state, run, module, timeout);
-      }
-    }
-  }
+  if (state.candidate) await finishCandidate(run, state, module, timeout);
   state.status = 'accepted';
   await save(state);
   await logTransition(state, 'accepted', state.candidate ?? state.specification!.revision);

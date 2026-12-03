@@ -108,13 +108,46 @@ export async function reviewedBuild(run: Run): Promise<ReviewedBuild | null> {
     throw error;
   }
 }
-export async function reviewAndBuild(run: Run, state: State, module: Run['modules'][number]) {
-  const existing = await reviewedBuild(run);
-  if (existing) {
-    if (existing.candidate !== state.candidate)
-      throw new Error('A different candidate supplied the enrolled build');
-    return existing;
+async function pnpm(directory: string, args: string[], expectedHead: string) {
+  const environment = {
+    PATH: process.env.PATH,
+    HOME: process.env.HOME,
+    TMPDIR: process.env.TMPDIR,
+    CI: 'true',
+  };
+  try {
+    await promisify(execFile)('pnpm', args, {
+      cwd: directory,
+      timeout: 600_000,
+      maxBuffer: 8 * 1024 * 1024,
+      env: environment,
+    });
+  } catch {
+    throw new Error('Reviewed starter check failed: pnpm ' + args.slice(0, 4).join(' '));
   }
+  if (
+    git(directory, ['rev-parse', 'HEAD']).trim() !== expectedHead ||
+    git(directory, ['status', '--porcelain', '--untracked-files=no']).trim()
+  )
+    throw new Error('Build or checks changed reviewed sources');
+}
+
+async function existingCandidateBuild(run: Run, state: State) {
+  const existing = await reviewedBuild(run);
+  if (existing && existing.candidate !== state.candidate)
+    throw new Error('A different candidate supplied the enrolled build');
+  return existing;
+}
+
+type CandidateReview = { helperRun: string; head: string };
+
+export async function reviewStarter(
+  run: Run,
+  state: State,
+  module: Run['modules'][number],
+): Promise<CandidateReview> {
+  const existing = await existingCandidateBuild(run, state);
+  if (existing) return { helperRun: existing.helperRun, head: existing.commit };
   const starter = run.starter!;
   const directory = join(runDirectory(run.id), 'review-' + state.candidate!);
   try {
@@ -124,33 +157,10 @@ export async function reviewAndBuild(run: Run, state: State, module: Run['module
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     git(starter.repo, ['worktree', 'add', '--detach', directory, state.candidate!]);
   }
-  const environment = {
-    PATH: process.env.PATH,
-    HOME: process.env.HOME,
-    TMPDIR: process.env.TMPDIR,
-    CI: 'true',
-  };
-  const pnpm = async (args: string[], expectedHead: string) => {
-    try {
-      await promisify(execFile)('pnpm', args, {
-        cwd: directory,
-        timeout: 600_000,
-        maxBuffer: 8 * 1024 * 1024,
-        env: environment,
-      });
-    } catch {
-      throw new Error('Reviewed starter check failed: pnpm ' + args.slice(0, 4).join(' '));
-    }
-    if (
-      git(directory, ['rev-parse', 'HEAD']).trim() !== expectedHead ||
-      git(directory, ['status', '--porcelain', '--untracked-files=no']).trim()
-    )
-      throw new Error('Build or checks changed reviewed sources');
-  };
   const reviewBase = git(directory, ['rev-parse', 'HEAD']).trim();
-  await pnpm(['install', '--frozen-lockfile'], reviewBase);
+  await pnpm(directory, ['install', '--frozen-lockfile'], reviewBase);
   const { reviewCandidate } = await import('../../packages/adapters/review/index.ts');
-  const review = await reviewCandidate({
+  return reviewCandidate({
     project: directory,
     base: starter.base,
     files: [...module.implementation!, ...(module.tests ?? [])],
@@ -161,6 +171,22 @@ export async function reviewAndBuild(run: Run, state: State, module: Run['module
     checks: run.checks ?? [],
     runId: run.id,
   });
+}
+
+export async function buildReviewedStarter(
+  run: Run,
+  state: State,
+  module: Run['modules'][number],
+  review: CandidateReview,
+) {
+  const existing = await existingCandidateBuild(run, state);
+  if (existing) {
+    if (existing.commit !== review.head || existing.helperRun !== review.helperRun)
+      throw new Error('Existing build differs from the completed independent review');
+    return existing;
+  }
+  const starter = run.starter!;
+  const directory = join(runDirectory(run.id), 'review-' + state.candidate!);
   if (
     git(directory, ['rev-parse', 'HEAD']).trim() !== review.head ||
     git(directory, ['status', '--porcelain', '--untracked-files=no']).trim()
@@ -171,7 +197,11 @@ export async function reviewAndBuild(run: Run, state: State, module: Run['module
     const resultsDirectory = await mkdtemp(join(tmpdir(), 'lattice-vitest-'));
     try {
       const json = join(resultsDirectory, 'results.json');
-      await pnpm(['exec', 'vitest', 'run', '--reporter=json', '--outputFile=' + json, ...module.tests], review.head);
+      await pnpm(
+        directory,
+        ['exec', 'vitest', 'run', '--reporter=json', '--outputFile=' + json, ...module.tests],
+        review.head,
+      );
       const report = JSON.parse(await readFile(json, 'utf8'));
       if (!report.numPassedTests)
         throw new Error('No passing test cases were executed on the reviewed candidate');
@@ -193,8 +223,8 @@ export async function reviewAndBuild(run: Run, state: State, module: Run['module
       await rm(resultsDirectory, { recursive: true, force: true });
     }
   }
-  await pnpm(['run', 'build'], review.head);
-  await pnpm(['run', 'build-storybook'], review.head);
+  await pnpm(directory, ['run', 'build'], review.head);
+  await pnpm(directory, ['run', 'build-storybook'], review.head);
   const storybookDir = await realpath(join(directory, 'storybook-static'));
   const applicationDir = await realpath(join(directory, '.next'));
   const buildId = digest([
