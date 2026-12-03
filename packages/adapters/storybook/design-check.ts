@@ -1,4 +1,6 @@
 import { chromium } from 'playwright';
+import type { Page } from 'playwright';
+import { CONFIG_ERROR, STORY_ERRORED, STORY_FINISHED, STORY_MISSING, STORY_THREW_EXCEPTION } from 'storybook/internal/core-events';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import type { Evidence } from '../../contracts/agents/index.ts';
@@ -14,38 +16,87 @@ export type StorybookDesignCheck = {
   css: Record<string, string>;
 };
 
+type RenderWindow = Window & { latticeStoryRender?: { error?: string } };
+type StoryFinished = { storyId: string; status: string };
+
+async function openStory(page: Page, storybook: URL, story: string) {
+  const url = new URL('iframe.html', storybook);
+  url.search = new URLSearchParams({ id: story, viewMode: 'story' }).toString();
+  await page.addInitScript(({ story, finished, failures }) => {
+    // Subscribe before the preview installs its channel so even a synchronous render is observed.
+    let channel: { on: (event: string, listener: (data: StoryFinished) => void) => void } | undefined;
+    const preview: RenderWindow = window;
+    Object.defineProperty(window, '__STORYBOOK_ADDONS_CHANNEL__', {
+      configurable: true,
+      get: () => channel,
+      set(next: typeof channel) {
+        channel = next;
+        next?.on(finished, ({ storyId, status }) => {
+          if (storyId === story && !preview.latticeStoryRender?.error)
+            preview.latticeStoryRender = status === 'success' ? {} : { error: 'Storybook reported a render failure' };
+        });
+        for (const failure of failures)
+          next?.on(failure, () => { preview.latticeStoryRender = { error: 'Storybook reported ' + failure }; });
+      },
+    });
+  }, { story, finished: STORY_FINISHED, failures: [CONFIG_ERROR, STORY_ERRORED, STORY_MISSING, STORY_THREW_EXCEPTION] });
+  const response = await page.goto(url.href, { timeout: 10_000 });
+  if (!response?.ok()) throw new Error('Story did not load');
+  const completion = await page.waitForFunction(
+    () => (window as RenderWindow).latticeStoryRender, undefined, { timeout: 10_000 },
+  );
+  const { error } = await completion.jsonValue() as NonNullable<RenderWindow['latticeStoryRender']>;
+  if (error) throw new Error(error);
+}
+
 /** Check evidenced design values in the built story canvas at its actual viewport. */
-export async function checkStorybookDesign(origin: string, checks: StorybookDesignCheck[]) {
-  if (!checks.length) throw new Error('Design verification needs at least one expectation');
+export async function checkStorybookDesign(origin: string, checks: StorybookDesignCheck[], bindingStories: readonly string[] = []) {
+  if (!checks.length && !bindingStories.length) throw new Error('Storybook verification needs at least one expectation');
   const storybook = new URL(origin);
   if (!storybook.pathname.endsWith('/')) storybook.pathname += '/';
   const browser = await chromium.launch();
   try {
+    for (const story of bindingStories) {
+      const page = await browser.newPage();
+      try {
+        await openStory(page, storybook, story);
+        await page.getByRole('region', { name: 'Field bindings table', exact: true }).waitFor({ timeout: 5_000 });
+      } catch (cause) {
+        throw new Error('Storybook binding story failed: ' + story, { cause });
+      } finally {
+        await page.close();
+      }
+    }
     const results = [];
     for (const check of checks) {
+      if (!Object.keys(check.css).length) throw new Error('Each design check needs a CSS expectation');
       const page = await browser.newPage({ viewport: check.viewport,
         reducedMotion: check.reducedMotion ? 'reduce' : 'no-preference' });
-      const url = new URL('iframe.html', storybook);
-      if (!Object.keys(check.css).length) throw new Error('Each design check needs a CSS expectation');
-      url.search = new URLSearchParams({ id: check.story, viewMode: 'story' }).toString();
+      page.setDefaultTimeout(5_000);
       try {
-        const response = await page.goto(url.href, { timeout: 10_000 });
-        if (!response?.ok()) throw new Error('Story did not load');
+        await openStory(page, storybook, check.story);
         const element = page.locator(check.selector);
-        await element.waitFor({ timeout: 5_000 });
-        if (check.state === 'hover') await element.hover({ timeout: 5_000 });
-        if (check.state === 'focus') await element.focus({ timeout: 5_000 });
-        await page.waitForFunction(({ selector, expected }) => {
+        await element.waitFor();
+        if (check.state === 'hover') await element.hover();
+        if (check.state === 'focus') await element.focus();
+        await page.waitForFunction(({ selector, expected, state }) => {
           const node = document.querySelector(selector);
-          return node && Object.entries(expected).every(([property, value]) =>
-            getComputedStyle(node).getPropertyValue(property) === value,
-          );
-        }, { selector: check.selector, expected: check.css }, { timeout: 500 }).catch(() => {});
-        const observed = await element.evaluate((node, properties) =>
-          Object.fromEntries(properties.map((name) => [name, getComputedStyle(node).getPropertyValue(name)])),
-        Object.keys(check.css));
-        const passed = Object.entries(check.css).every(([name, value]) => observed[name] === value);
-        results.push({ ...check, observed, status: passed ? 'passed' : 'failed' });
+          if (!node || (state && !node.matches(':' + state))) return false;
+          const style = getComputedStyle(node);
+          return Object.entries(expected).every(([property, value]) => style.getPropertyValue(property) === value);
+        }, { selector: check.selector, expected: check.css, state: check.state }, { timeout: 500 }).catch(() => {});
+        const { observed, active } = await element.evaluate((node, { properties, state }) => {
+          const style = getComputedStyle(node);
+          return {
+            observed: Object.fromEntries(properties.map((name) => [name, style.getPropertyValue(name)])),
+            active: !state || node.matches(':' + state),
+          };
+        }, { properties: Object.keys(check.css), state: check.state });
+        const passed = active && Object.entries(check.css).every(([name, value]) => observed[name] === value);
+        results.push({ ...check, observed, status: passed ? 'passed' as const : 'failed' as const,
+          ...(!active && { error: 'Element did not enter ' + check.state + ' state' }) });
+      } catch (error) {
+        results.push({ ...check, observed: {}, status: 'failed' as const, error: String(error) });
       } finally {
         await page.close();
       }
@@ -56,7 +107,7 @@ export async function checkStorybookDesign(origin: string, checks: StorybookDesi
   }
 }
 
-export async function checkBuiltStorybookDesign(directory: string, checks: StorybookDesignCheck[]) {
+export async function checkBuiltStorybookDesign(directory: string, checks: StorybookDesignCheck[], bindingStories?: readonly string[]) {
   const server = createServer(async (req, res) => {
     try {
       const path = new URL(req.url!, 'http://127.0.0.1').pathname;
@@ -72,7 +123,7 @@ export async function checkBuiltStorybookDesign(directory: string, checks: Story
   try {
     const address = server.address();
     if (!address || typeof address === 'string') throw new Error('Storybook design preview did not bind');
-    return await checkStorybookDesign('http://127.0.0.1:' + address.port, checks);
+    return await checkStorybookDesign('http://127.0.0.1:' + address.port, checks, bindingStories);
   } finally {
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));

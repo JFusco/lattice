@@ -232,15 +232,16 @@ export async function buildReviewedStarter(
   await pnpm(directory, ['run', 'build'], review.head);
   const buildStorybook = () => pnpm(directory, ['run', 'build-storybook'], review.head);
   const storyPath = module.implementation?.find((path) => /\.stories\.[cm]?[jt]sx?$/.test(path));
-  let designChecks;
+  let catalogBuild;
   if (storyPath || module.storybookCatalog) {
     const { readSpecification } = await import('../../packages/engines/specification/store.ts');
     const { buildStorybookWithSpecification } = await import('../../packages/adapters/storybook/specification.ts');
     const { revision, body } = await readSpecification(run.id, module.id, state.specification!.revision);
     if (module.storybookCatalog) {
       const { buildStorybookCatalog } = await import('../../packages/adapters/storybook/catalog.ts');
-      designChecks = await buildStorybookCatalog(directory, {
+      catalogBuild = await buildStorybookCatalog(directory, {
         catalog: JSON.parse(git(directory, ['show', review.head + ':' + module.storybookCatalog])),
+        reviewedPaths: new Set(git(directory, ['ls-tree', '-rz', '--name-only', review.head]).split('\0')),
         spec: body, revision, specId: 'lattice-specification-' + module.id.toLowerCase().replaceAll('_', '-'),
       }, (config) => pnpm(directory, ['run', 'build-storybook', '--config-dir', config], review.head));
     } else await buildStorybookWithSpecification(
@@ -251,13 +252,13 @@ export async function buildReviewedStarter(
   } else {
     await buildStorybook();
   }
-  const storybookDir = await realpath(join(directory, 'storybook-static'));
+  const storybookDir = catalogBuild?.storybookDir ?? await realpath(join(directory, 'storybook-static'));
   const applicationDir = await realpath(join(directory, '.next'));
   const buildId = digest([
     review.head,
     await readFile(join(directory, 'pnpm-lock.yaml'), 'utf8'),
     await readFile(join(applicationDir, 'BUILD_ID'), 'utf8'),
-    await readFile(join(storybookDir, 'index.json'), 'utf8'),
+    catalogBuild?.indexSource ?? await readFile(join(storybookDir, 'index.json'), 'utf8'),
   ]);
   acceptReviewedHead(starter.repo, run.id, state.candidate!, review.head, [
     ...module.implementation!,
@@ -273,7 +274,7 @@ export async function buildReviewedStarter(
     helperRun: review.helperRun,
     candidate: state.candidate!,
     unitCheck,
-    ...(designChecks && { designChecks }),
+    ...(catalogBuild?.designChecks && { designChecks: catalogBuild.designChecks }),
   };
   const file = state.generation ? 'reviewed-build-' + state.generation + '.json' : 'reviewed-build.json';
   await storeDocument(run.id, 'reviewed-build', file, record);

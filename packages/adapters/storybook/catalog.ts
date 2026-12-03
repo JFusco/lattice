@@ -1,8 +1,9 @@
-import { lstat, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, sep } from 'node:path';
+import { storyNameFromExport, toId } from 'storybook/internal/csf';
+import { readCsf } from 'storybook/internal/csf-tools';
 import { compileContract } from '../../contracts/validate.ts';
 import { checkOwnedPath } from '../agents/candidate.ts';
-import { digest } from '../../contracts/agents/index.ts';
 import type { ModuleSpec } from '../../engines/specification/model.ts';
 import { specificationData } from './specification.ts';
 import type { StorybookDesignCheck } from './design-check.ts';
@@ -45,6 +46,14 @@ const valid = compileContract(object({
 const q = JSON.stringify;
 const renderer = new URL('./templates/specification/Specification.tsx', import.meta.url);
 const definitions = new URL('./templates/specification/ContentTypes.tsx', import.meta.url);
+const preserveRender = "...(typeof Original === 'function' ? { render: Original } : {})";
+
+type IndexEntry = { type: string; id: string; importPath: string; name: string; title: string };
+
+function within(parent: string, path: string) {
+  const location = relative(parent, path);
+  return location !== '' && location !== '..' && !location.startsWith('..' + sep) && !isAbsolute(location);
+}
 
 function scopeCheck(checks: string[], ref: Check, moduleId: string) {
   const check = checks[typeof ref === 'number' ? ref : ref.index];
@@ -58,51 +67,72 @@ function scopeCheck(checks: string[], ref: Check, moduleId: string) {
 
 export async function buildStorybookCatalog(
   directory: string,
-  input: { catalog: unknown; spec: ModuleSpec; revision: string; specId: string },
+  input: { catalog: unknown; reviewedPaths: ReadonlySet<string>; spec: ModuleSpec; revision: string; specId: string },
   build: (configDir: string) => Promise<void>,
 ) {
   if (!valid(input.catalog)) throw new Error('Invalid Storybook catalog: ' + JSON.stringify(valid.errors));
   const catalog = input.catalog as StorybookCatalog;
   if (!/^[a-z][a-z0-9-]*$/.test(input.specId)) throw new Error('Invalid catalog specification ID');
+  const template = 'Templates/' + catalog.title;
+  if (!catalog.examples.some((item) => item.title === template))
+    throw new Error('Catalog needs a preview for ' + template);
   const root = await realpath(directory);
-  const config = join(root, '.lattice-storybook-' + digest([catalog, input.revision]).slice(0, 16));
-  const expected = new Set([input.specId + '--specification']);
   const base = specificationData(input.spec, input.revision);
   const domain = new Set(['Styleguide', 'Primitives', 'Components', 'Templates']);
-  const owner = new Set([input.specId]);
+  const owner = new Set([toId(input.specId)]);
+  const expected = new Map<string, string>();
+  const wrappers = new Map<string, string>();
+  const sharedStory = toId(input.specId, 'Specification');
   const add = (id: string) => {
-    if (owner.has(id)) throw new Error('Duplicate catalog ID ' + id);
-    owner.add(id);
+    const key = toId(id);
+    if (owner.has(key)) throw new Error('Duplicate catalog ID ' + id);
+    owner.add(key);
   };
-  async function importFrom(path: string) {
+  async function reviewedSource(path: string) {
     checkOwnedPath(path);
+    if (!input.reviewedPaths.has(path)) throw new Error('Catalog source leaves the reviewed starter');
     const source = await realpath(join(root, path));
-    const location = relative(root, source);
-    if (isAbsolute(location) || location === '..' || location.startsWith('..' + sep) || !(await lstat(source)).isFile())
+    const location = relative(root, source).split(sep).join('/');
+    if (!within(root, source) || !input.reviewedPaths.has(location) || !(await lstat(source)).isFile())
       throw new Error('Catalog source leaves the reviewed starter');
-    return q(relative(config, source).split(sep).join('/'));
+    return source;
+  }
+  const config = await mkdtemp(join(root, '.lattice-storybook-'));
+  const importPath = (source: string) => q(relative(config, source).split(sep).join('/'));
+  async function originalStory(item: Example) {
+    const source = await reviewedSource(item.source);
+    const csf = (await readCsf(source, { makeTitle: (title) => title ?? item.title })).parse();
+    const story = csf.indexInputs.find((entry) =>
+      entry.type === 'story' && entry.exportName === item.exportName && entry.subtype === 'story');
+    if (!story) throw new Error('Catalog export is not a CSF story: ' + item.source + '#' + item.exportName);
+    const metaTags = csf.meta?.tags ?? [];
+    const storyTags = story.tags?.slice(metaTags.length) ?? [];
+    return { source: importPath(source), name: story.name, metaTags, storyTags };
+  }
+  function expectStories(id: string, ...exports: string[]) {
+    const path = './' + relative(root, join(config, id + '.stories.tsx')).split(sep).join('/');
+    wrappers.set(path, id);
+    for (const name of exports) expected.set(toId(id, storyNameFromExport(name)), path);
   }
   async function write(name: string, code: string) {
     await writeFile(join(config, name), code + '\n', { mode: 0o600, flag: 'wx' });
   }
-  await mkdir(config, { mode: 0o700 });
   try {
-    await write('main.ts', `import base from ${await importFrom('.storybook/main.ts')};\nexport default { ...base, stories: ['./*.stories.tsx'] };`);
-    await write('preview.ts', `export { default } from ${await importFrom('.storybook/preview.ts')};`);
+    await write('main.ts', `import base from ${importPath(await reviewedSource('.storybook/main.ts'))};\nexport default { ...base, stories: ['./*.stories.tsx'] };`);
+    await write('preview.ts', `export { default } from ${importPath(await reviewedSource('.storybook/preview.ts'))};`);
     await write('Specification.tsx', await readFile(renderer, 'utf8'));
     await write('ContentTypes.tsx', await readFile(definitions, 'utf8'));
-    const moduleName = await importFrom(catalog.bindings.source);
+    const moduleName = importPath(await reviewedSource(catalog.bindings.source));
     for (const item of catalog.examples) {
       add(item.id);
       if (!domain.has(item.title.split('/')[0])) throw new Error('Unexpected story group ' + item.title);
-      const tail = item.title.split('/').at(-1)!;
-      const key = item.exportName.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+      const { source, name, metaTags, storyTags } = await originalStory(item);
       await write(item.id + '.stories.tsx', [
-        `import originalMeta, { ${item.exportName} as Original } from ${await importFrom(item.source)};`,
-        `export default { ...originalMeta, title: ${q(item.title)}, id: ${q(item.id)}, includeStories: [${q(item.exportName)}], excludeStories: [] };`,
-        `export const ${item.exportName} = { ...Original, name: ${q(item.name ?? tail)} };`,
+        `import originalMeta, { ${item.exportName} as Original } from ${source};`,
+        `export default { ...originalMeta, title: ${q(item.title)}, id: ${q(item.id)}, tags: ${q(metaTags)}, includeStories: [${q(item.exportName)}], excludeStories: [] };`,
+        `export const ${item.exportName} = { ...Original, ${preserveRender}, name: ${q(item.name ?? name ?? storyNameFromExport(item.exportName))}, tags: ${q(storyTags)} };`,
       ].join('\n'));
-      expected.add(item.id + '--' + key);
+      expectStories(item.id, item.exportName);
     }
     for (const item of catalog.modules) {
       add(item.id);
@@ -113,39 +143,58 @@ export async function buildStorybookCatalog(
         if (!criterion) throw new Error('Unknown acceptance criterion ' + id);
         return criterion;
       });
+      const { source, metaTags, storyTags } = await originalStory(item);
       await write(item.id + '.stories.tsx', [
         "import React from 'react';",
-        `import originalMeta, { ${item.exportName} as Original } from ${await importFrom(item.source)};`,
+        `import originalMeta, { ${item.exportName} as Original } from ${source};`,
         `import * as binding from ${moduleName};`,
         "import { SpecificationView } from './Specification';",
         "import { ContentTypesView } from './ContentTypes';",
-        `export default { ...originalMeta, title: ${q('Modules/' + item.title)}, id: ${q(item.id)}, includeStories: ['Preview', 'Specification', 'ContentTypes'], excludeStories: [] };`,
-        "export const Preview = { ...Original, name: 'Preview' };",
-        `export const Specification = { render: () => <SpecificationView data={${q({ name: item.title, revision: input.revision, checks, criteria, fields: [] })}} parentStory={${q(input.specId + '--specification')}} /> };`,
+        `export default { ...originalMeta, title: ${q('Modules/' + item.title)}, id: ${q(item.id)}, tags: ${q(metaTags)}, includeStories: ['Preview', 'Specification', 'ContentTypes'], excludeStories: [] };`,
+        `export const Preview = { ...Original, ${preserveRender}, name: 'Preview', tags: ${q(storyTags)} };`,
+        `export const Specification = { render: () => <SpecificationView data={${q({ name: item.title, revision: input.revision, checks, criteria, fields: [] })}} parentStory={${q(sharedStory)}} /> };`,
         `export const ContentTypes = { name: 'Content Types & CMS Bindings', render: () => <ContentTypesView name={${q(item.title)}} modelKey={${q(item.model)}} model={binding.${catalog.bindings.models}[${q(item.model)}]} maxima={${catalog.bindings.characterMaxima ? `binding.${catalog.bindings.characterMaxima}` : '{}'}} /> };`,
       ].join('\n'));
-      for (const name of ['preview', 'specification', 'content-types']) expected.add(item.id + '--' + name);
+      expectStories(item.id, 'Preview', 'Specification', 'ContentTypes');
     }
     await write(input.specId + '.stories.tsx', [
       "import React from 'react';",
       "import { SpecificationView } from './Specification';",
-      `export default { title: ${q('Templates/' + catalog.title)}, id: ${q(input.specId)} };`,
-      `export const Specification = { render: () => <SpecificationView data={${q({ ...base, fields: [] })}} /> };`,
+      `export default { title: ${q(template)}, id: ${q(input.specId)} };`,
+      `export const Specification = { render: () => <SpecificationView data={${q(base)}} /> };`,
     ].join('\n'));
+    expectStories(input.specId, 'Specification');
     await build(config);
-    const index = JSON.parse(await readFile(join(root, 'storybook-static', 'index.json'), 'utf8'));
-    const actual = Object.keys(index.entries);
-    if (actual.length !== expected.size || actual.some((key) => !expected.has(key)))
+    const storybookDir = await realpath(join(root, 'storybook-static'));
+    if (!within(root, storybookDir) || !(await lstat(storybookDir)).isDirectory())
+      throw new Error('Storybook output leaves the reviewed starter');
+    const indexFile = await realpath(join(storybookDir, 'index.json'));
+    if (!within(storybookDir, indexFile) || !(await lstat(indexFile)).isFile())
+      throw new Error('Storybook index leaves the approved output directory');
+    const indexSource = await readFile(indexFile, 'utf8');
+    const { entries }: { entries: Record<string, IndexEntry> } = JSON.parse(indexSource);
+    const missing = new Set(expected.keys());
+    const docsWrappers = new Set<string>();
+    for (const [key, entry] of Object.entries(entries)) {
+      if (entry?.type === 'story' && entry.id === key && expected.get(key) === entry.importPath && missing.delete(key))
+        continue;
+      const wrapper = wrappers.get(entry?.importPath);
+      if (entry?.type === 'docs' && wrapper && typeof entry.name === 'string' &&
+          entry.id === key && key === toId(wrapper, entry.name) && !docsWrappers.has(entry.importPath)) {
+        docsWrappers.add(entry.importPath);
+        continue;
+      }
       throw new Error('Storybook did not index the declared module catalog exactly');
-    if (catalog.designChecks) {
-      if (catalog.designChecks.some((check) => !expected.has(check.story)))
-        throw new Error('Design check names a story outside the catalog');
-      const { checkBuiltStorybookDesign } = await import('./design-check.ts');
-      const results = await checkBuiltStorybookDesign(join(root, 'storybook-static'), catalog.designChecks);
-      const failures = results.filter((result) => result.status === 'failed');
-      if (failures.length) throw new Error('Storybook design checks failed: ' + JSON.stringify(failures));
-      return results;
     }
+    if (missing.size) throw new Error('Storybook did not index the declared module catalog exactly');
+    if (catalog.designChecks?.some((check) => !expected.has(check.story)))
+      throw new Error('Design check names a story outside the catalog');
+    const { checkBuiltStorybookDesign } = await import('./design-check.ts');
+    const bindingStories = catalog.modules.map((item) => toId(item.id, 'Content Types'));
+    const results = await checkBuiltStorybookDesign(storybookDir, catalog.designChecks ?? [], bindingStories);
+    const failures = results.filter((result) => result.status === 'failed');
+    if (failures.length) throw new Error('Storybook design checks failed: ' + JSON.stringify(failures));
+    return { storybookDir, indexSource, designChecks: catalog.designChecks && results };
   } finally {
     await rm(config, { recursive: true, force: true });
   }

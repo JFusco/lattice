@@ -29,7 +29,7 @@ export function ContentTypesView({ name, modelKey, model, maxima }: {
   maxima: Readonly<Record<string, number | null>>;
 }) {
   const rows = Object.entries(model.fields);
-  const renderingId = rows.find(([, field]) => field.renderingId)?.[1].renderingId;
+  const renderingId = rows.find(([, field]) => field.basis !== 'proposed' && field.renderingId)?.[1].renderingId;
   return (
     <main className="lattice-docs">
       <style>{documentationStyles}</style>
@@ -54,14 +54,17 @@ export function ContentTypesView({ name, modelKey, model, maxima }: {
             <thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Required status</th><th scope="col">Authoring guidance</th><th scope="col">Native confirmation</th></tr></thead>
             <tbody>{rows.map(([key, field]) => {
               const max = field.recommendation ? maxima[field.recommendation] : undefined;
+              const proposed = field.basis === 'proposed';
               return <tr key={key}>
                 <th scope="row"><code>{field.collection ? field.collection + '.' : ''}{key}</code></th>
                 <td>{field.type}</td>
                 <td>{field.required}<div className="doc-meta">{basis[field.basis] ?? field.basis}</div></td>
                 <td>{typeof max === 'number' && <p>Recommended maximum of {max} characters</p>}{max === null && <p>Preview the full value</p>}{field.guidance && <p>{field.guidance}</p>}{max === undefined && !field.guidance && '—'}</td>
-                <td>{field.nativeConfirmation ?? 'Pending'}<div className="doc-meta">Validator {field.liveValidator ?? 'pending'}</div>
+                <td>{proposed ? 'Not native — proposed' : <>
+                  {field.nativeConfirmation ?? 'Pending'}
+                  <div className="doc-meta">Validator {field.liveValidator ?? 'pending'}</div>
                   {(field.templateId || field.fieldId) && <code>{[field.templateId, field.fieldId].filter(Boolean).join(' / ')}</code>}
-                </td>
+                </>}</td>
               </tr>;
             })}</tbody>
           </table>

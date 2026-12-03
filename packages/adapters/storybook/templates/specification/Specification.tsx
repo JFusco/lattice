@@ -70,7 +70,7 @@ export function SpecificationView({ data, parentStory }: { data: SpecificationDa
       </header>
       <section aria-labelledby="functional-specification">
         <h2 id="functional-specification">Functional specification</h2>
-        {data.mapping && <p>{data.mapping.reason}</p>}
+        {data.mapping && <p><span>{data.mapping.decision}</span> · {data.mapping.reason}</p>}
         {data.fields.length > 0 && (
           <>
             <h3>CMS fields</h3>
