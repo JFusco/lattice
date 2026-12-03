@@ -227,6 +227,7 @@ test(
     await docs.getByRole('heading', { name: 'Field notes specification' }).waitFor();
     assert.ok(await docs.getByRole('heading', { name: 'Functional specification' }).isVisible());
     assert.ok(await docs.getByRole('heading', { name: 'Acceptance criteria' }).isVisible());
+    await docs.getByText('Spec revision', { exact: true }).click();
     assert.ok(await docs.getByText('reviewed-spec-revision', { exact: true }).isVisible());
     const field = (name: string) => docs.locator('dl > div').filter({ has: docs.getByText(name, { exact: true }) });
     assert.ok(await field('Heading').getByText('Type pending', { exact: true }).isVisible());

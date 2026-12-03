@@ -232,13 +232,20 @@ export async function buildReviewedStarter(
   await pnpm(directory, ['run', 'build'], review.head);
   const buildStorybook = () => pnpm(directory, ['run', 'build-storybook'], review.head);
   const storyPath = module.implementation?.find((path) => /\.stories\.[cm]?[jt]sx?$/.test(path));
-  if (storyPath) {
+  let designChecks;
+  if (storyPath || module.storybookCatalog) {
     const { readSpecification } = await import('../../packages/engines/specification/store.ts');
     const { buildStorybookWithSpecification } = await import('../../packages/adapters/storybook/specification.ts');
     const { revision, body } = await readSpecification(run.id, module.id, state.specification!.revision);
-    await buildStorybookWithSpecification(
+    if (module.storybookCatalog) {
+      const { buildStorybookCatalog } = await import('../../packages/adapters/storybook/catalog.ts');
+      designChecks = await buildStorybookCatalog(directory, {
+        catalog: JSON.parse(git(directory, ['show', review.head + ':' + module.storybookCatalog])),
+        spec: body, revision, specId: 'lattice-specification-' + module.id.toLowerCase().replaceAll('_', '-'),
+      }, (config) => pnpm(directory, ['run', 'build-storybook', '--config-dir', config], review.head));
+    } else await buildStorybookWithSpecification(
       directory,
-      { moduleId: module.id, revision, spec: body, storyPath },
+      { moduleId: module.id, revision, spec: body, storyPath: storyPath! },
       buildStorybook,
     );
   } else {
@@ -266,6 +273,7 @@ export async function buildReviewedStarter(
     helperRun: review.helperRun,
     candidate: state.candidate!,
     unitCheck,
+    ...(designChecks && { designChecks }),
   };
   const file = state.generation ? 'reviewed-build-' + state.generation + '.json' : 'reviewed-build.json';
   await storeDocument(run.id, 'reviewed-build', file, record);

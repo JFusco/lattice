@@ -27,6 +27,8 @@ Create or extend the starter's local `.storybook/` configuration. Load the produ
 
 Generate required story subjects from the accepted spec. A section overview supplies orientation. Coverage requires a populated story for the required subject, and browser behavior requires an executed assertion. For a directory, the primitive can own the button focus state, the filter group can own keyboard selection, the directory module can own filtering and empty results, and the template can expose alignment problems with adjacent sections. Track visual comparison, browser results, and connected CMS read-back as distinct evidence.
 
+A template with several modules can publish a catalog that puts Preview, Specification, and Content Types & CMS Bindings under each module. The catalog uses the real preview exports and the starter’s typed field models. Module specs excerpt the accepted revision and link to the template’s shared acceptance criteria. Declare design checks with a source locator, viewport and concrete CSS expectations when the build should verify Figma layout or interaction states before acceptance.
+
 ## Arrange a template in Storybook
 
 In the proposed v1, open a story under **Templates** and choose **Arrange layout**. The story shows the actual application modules. Only CMS-managed placement instances that the adapter has verified as movable receive a handle. On SitecoreAI, bind the placement's rendering instance UID, rendering definition and concrete parent placeholder to the target layout revision. The adapter supplies the permitted destination placeholders for that rendering. An unverified placement stays in the preview with no editing controls.

@@ -26,6 +26,7 @@ export type ModuleInput = {
   implementation?: string[];
   implementationTasks?: ImplementationTask[];
   specificationSource?: { runId: string; moduleId: string; revision: string };
+  storybookCatalog?: string;
   tests?: string[];
 };
 export type BuildInput = {
@@ -127,6 +128,7 @@ const validInput = compileContract({
             properties: { runId: id, moduleId: id, revision: { type: 'string', pattern: '^[a-f0-9]{64}$' } },
           },
           tests: strings,
+          storybookCatalog: text,
         },
       },
     },
@@ -226,6 +228,10 @@ export async function createRun(idValue: string, mode: Run['mode'], input: unkno
     if (m.implementation && !m.tests) throw new Error('List owned post-implementation Vitest outputs');
     if (m.tests && !m.implementation) throw new Error('Unit-test assignments require implementation outputs');
     [...(m.readPaths ?? []), ...(m.implementation ?? []), ...(m.tests ?? [])].forEach(checkOwnedPath);
+    if (m.storybookCatalog) {
+      if (!m.implementation) throw new Error('A Storybook catalog requires a code build');
+      checkOwnedPath(m.storybookCatalog);
+    }
     if (m.implementationTasks) {
       const tasks = m.implementationTasks;
       const owned = tasks.flatMap((task) => task.outputs);

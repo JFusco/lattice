@@ -1,10 +1,7 @@
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { randomBytes } from 'node:crypto';
-import { createReadStream } from 'node:fs';
-import { realpath, stat } from 'node:fs/promises';
-import { extname, resolve, sep } from 'node:path';
-import { pipeline } from 'node:stream/promises';
+import { streamStorybookFile } from './assets.ts';
 import {
   prepareReview,
   requireCurrentBuild,
@@ -26,20 +23,6 @@ interface Options {
   inventory: LayoutInventory;
   readInventory?: () => LayoutInventory | Promise<LayoutInventory>;
 }
-const mime: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript',
-  '.mjs': 'text/javascript',
-  '.css': 'text/css',
-  '.json': 'application/json',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.woff2': 'font/woff2',
-  '.woff': 'font/woff',
-  '.jpg': 'image/jpeg',
-  '.webp': 'image/webp',
-  '.ico': 'image/x-icon',
-};
 function respond(res: ServerResponse, status: number, body: unknown) {
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(body));
@@ -146,18 +129,9 @@ export function createLayoutReviewServer({
           );
       }
       if (path.startsWith(buildPath) && req.method === 'GET') {
-        const root = await realpath(build.storybookDir);
-        const filename = decodeURIComponent(path.slice(buildPath.length)) || 'index.html';
-        const file = await realpath(resolve(root, filename));
-        if (!file.startsWith(root + sep) || !(await stat(file)).isFile())
-          return respond(res, 404, { error: 'Unknown build resource' });
-        res.writeHead(200, {
-          'Content-Type': mime[extname(file)] ?? 'application/octet-stream',
-          'Cache-Control': 'private, no-cache',
-          'X-Content-Type-Options': 'nosniff',
-          'Referrer-Policy': 'no-referrer',
-        });
-        return await pipeline(createReadStream(file), res);
+        const filename = decodeURIComponent(path.slice(buildPath.length));
+        if (await streamStorybookFile(build.storybookDir, filename, res)) return;
+        return respond(res, 404, { error: 'Unknown build resource' });
       }
       respond(res, 404, { error: 'Unknown review route' });
     } catch (error) {

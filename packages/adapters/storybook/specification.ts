@@ -11,23 +11,8 @@ const authoringSources: Record<FieldAuthoring['source'], string> = {
   proposed: 'Proposed',
 };
 
-export async function buildStorybookWithSpecification(
-  directory: string,
-  input: { moduleId: string; revision: string; spec: ModuleSpec; storyPath: string },
-  build: () => Promise<void>,
-) {
-  const root = await realpath(directory);
-  const parent = await realpath(join(root, dirname(input.storyPath)));
-  const location = relative(root, parent);
-  if (isAbsolute(location) || location === '..' || location.startsWith('..' + sep))
-    throw new Error('Specification story directory leaves the reviewed starter');
-
-  const moduleId = safeId(input.moduleId).toLowerCase().replaceAll('_', '-');
-  const id = 'lattice-specification-' + moduleId;
-  const filename = join(parent, id + '.stories.tsx');
-  const importPath = './' + relative(root, filename).split(sep).join('/');
-  const { spec, revision } = input;
-  const data = {
+export function specificationData(spec: ModuleSpec, revision: string) {
+  return {
     name: spec.name,
     revision,
     mapping: spec.mapping && { decision: spec.mapping.decision, reason: spec.mapping.reason },
@@ -45,11 +30,29 @@ export async function buildStorybookWithSpecification(
       verification: verification ?? ['vitest'],
     })),
   };
-  const title = 'Modules/' + spec.name.replaceAll('/', ' ').trim().replace(/\s+/g, ' ') + '/Specification';
+}
+
+export async function buildStorybookWithSpecification(
+  directory: string,
+  input: { moduleId: string; revision: string; spec: ModuleSpec; storyPath: string },
+  build: () => Promise<void>,
+) {
+  const root = await realpath(directory);
+  const parent = await realpath(join(root, dirname(input.storyPath)));
+  const location = relative(root, parent);
+  if (isAbsolute(location) || location === '..' || location.startsWith('..' + sep))
+    throw new Error('Specification story directory leaves the reviewed starter');
+
+  const moduleId = safeId(input.moduleId).toLowerCase().replaceAll('_', '-');
+  const id = 'lattice-specification-' + moduleId;
+  const filename = join(parent, id + '.stories.tsx');
+  const importPath = './' + relative(root, filename).split(sep).join('/');
+  const data = specificationData(input.spec, input.revision);
+  const title = 'Modules/' + input.spec.name.replaceAll('/', ' ').trim().replace(/\s+/g, ' ') + '/Specification';
   const source = [
     await readFile(template, 'utf8'),
     'const specification: SpecificationData = ' + JSON.stringify(data) + ';',
-    'export default { title: ' + JSON.stringify(title) + ', id: ' + JSON.stringify(id) + ' };',
+    'export default { title: ' + JSON.stringify(title) + ', id: ' + JSON.stringify(id) + ", includeStories: ['Specification'] };",
     "export const Specification = { render: () => <SpecificationView data={specification} /> };",
   ].join('\n') + '\n';
 

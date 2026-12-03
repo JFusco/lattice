@@ -11,6 +11,8 @@ export const frontendRequirements = {
     'Identify the likely LCP element. Reserve image dimensions and supply responsive sizes. Prioritize only the actual LCP asset. Avoid sequential independent fetches. Inspect client bundle and hydration boundaries and demonstrate any claimed performance improvement on the built route.',
   accessibility:
     'Use native controls, meaningful headings, programmatic names, visible focus and equivalent keyboard and pointer actions. Verify reading order, focus restoration, announcements, alternative text, contrast and reduced motion where applicable.',
+  designEvidence:
+    'Record the source node or artifact locator and viewport for design-critical layout, assets, typography and semantic token values. Inspect source component variants for hover and focus separately from the default page frame. Verify the concrete styles and interaction states in the built stories at the source widths. Record the observed values and exact candidate. Report font or interaction evidence that is unavailable.',
   motion:
     'Treat a designer-provided Make code export as motion evidence. Capture the trigger, initial and final states, property, duration, easing, interruption and reduced-motion behavior. Preserve separate desktop/mobile references and compare the built interaction to the referenced revision. Use the starter’s existing Motion (motion/react) and Embla Carousel implementation. Pins in the reference starter are motion 12.23.24, embla-carousel-react 8.6.0 and embla-carousel-auto-scroll 8.6.0. Include autoplay only when the accepted spec requires it.',
   structuredData:
