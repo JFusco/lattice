@@ -70,6 +70,12 @@ export function readMakeArchive(bytes: Buffer): Extraction {
       return true;
     },
   });
+  if (!Object.keys(files).some((name) => /\.(?:[jt]sx?|css|scss|html)$/i.test(name)))
+    return {
+      status: 'reference-only',
+      evidence: [],
+      warnings: ['No exported application source found. In Figma Make, open Files, choose File actions, then Download code.'],
+    };
   const evidence: Evidence[] = [];
   for (const [name, data] of Object.entries(files)) {
     if (/(?:package-lock|pnpm-lock|yarn.lock)/.test(name)) continue;

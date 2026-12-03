@@ -112,6 +112,8 @@ test('AC-MOTION-1 retains Make source lines for designer timing without executin
   });
   expect(result.evidence.some((row) => row.locator.startsWith('node_modules/'))).toBe(false);
   expect((await extractDocument(Buffer.from('native container'), '.make')).status).toBe('reference-only');
+  const metadataOnly = Buffer.from(zipSync({ 'meta.json': strToU8('{"label":"prototype"}') }));
+  expect((await extractDocument(metadataOnly, '.make')).status).toBe('reference-only');
 });
 
 test('AC-MOTION-2 binds the designer viewport and supplemental preview to an imported revision', async () => {

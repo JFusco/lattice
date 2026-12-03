@@ -55,6 +55,11 @@ export async function importArtifact(
   if (viewport && !['mobile', 'tablet', 'desktop'].includes(viewport))
     throw new Error('Expected a mobile, tablet or desktop sample viewport.');
   const isUrl = !options.text && /^https?:\/\//i.test(input);
+  if (isUrl) {
+    const url = new URL(input);
+    if (url.protocol !== 'https:' || url.username || url.password)
+      throw new Error('Expected an HTTPS source without embedded credentials.');
+  }
   const source = options.text ? 'pasted text' : isUrl ? input : resolve(input);
   const label =
     options.label || (options.text ? 'Meeting notes' : isUrl ? new URL(input).hostname : basename(input));
@@ -69,8 +74,6 @@ export async function importArtifact(
         bytes = result.bytes;
         extraction = result.extraction;
       } else {
-        if (url.protocol !== 'https:' || url.username || url.password)
-          throw new Error('Expected an HTTPS source without embedded credentials.');
         const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
         if (!response.ok) throw new Error('Source returned HTTP ' + response.status);
         const chunks = [];
