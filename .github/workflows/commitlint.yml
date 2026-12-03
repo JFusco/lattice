@@ -48,7 +48,7 @@ jobs:
         if: >-
           github.event.pull_request.head.repo.full_name != github.repository ||
           (!startsWith(github.event.pull_request.head.ref, 'bot/wiki-') &&
-           (!(startsWith(github.event.pull_request.head.ref, 'dependabot/') &&
+           !(startsWith(github.event.pull_request.head.ref, 'dependabot/') &&
              github.event.pull_request.user.login == 'dependabot[bot]' &&
              github.event.pull_request.user.type == 'Bot') &&
            steps.pin_courier.outputs.trusted != 'true')
