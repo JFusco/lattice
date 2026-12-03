@@ -2,11 +2,11 @@
   "version": 1,
   "wikiRoot": "wiki",
   "counts": {
-    "nodes": 12,
-    "edges": 30,
+    "nodes": 13,
+    "edges": 31,
     "byType": {
       "index": 3,
-      "journal": 3,
+      "journal": 4,
       "plan": 3,
       "topic": 3
     }
@@ -39,8 +39,8 @@
       ],
       "bytes": 723,
       "degree": 7,
-      "x": 0.5,
-      "y": 0.866025,
+      "x": 0.568065,
+      "y": 0.822984,
       "size": 8
     },
     {
@@ -58,8 +58,8 @@
       ],
       "bytes": 2018,
       "degree": 4,
-      "x": 0,
-      "y": 1,
+      "x": 0.120537,
+      "y": 0.992709,
       "size": 8
     },
     {
@@ -77,8 +77,20 @@
       ],
       "bytes": 951,
       "degree": 3,
-      "x": -0.5,
-      "y": 0.866025,
+      "x": -0.354605,
+      "y": 0.935016,
+      "size": 8
+    },
+    {
+      "id": "wiki/journal/2026-12-03-git-delivery.md",
+      "label": "Git and wiki delivery",
+      "type": "journal",
+      "aliases": [],
+      "githubRefs": [],
+      "bytes": 743,
+      "degree": 1,
+      "x": -0.748511,
+      "y": 0.663123,
       "size": 8
     },
     {
@@ -89,8 +101,8 @@
       "githubRefs": [],
       "bytes": 3394,
       "degree": 2,
-      "x": 0.866025,
-      "y": 0.5,
+      "x": 0.885456,
+      "y": 0.464723,
       "size": 12
     },
     {
@@ -101,8 +113,8 @@
       "githubRefs": [],
       "bytes": 743,
       "degree": 5,
-      "x": -0.866025,
-      "y": 0.5,
+      "x": -0.970942,
+      "y": 0.239316,
       "size": 8
     },
     {
@@ -113,8 +125,8 @@
       "githubRefs": [],
       "bytes": 594,
       "degree": 3,
-      "x": -1,
-      "y": 0,
+      "x": -0.970942,
+      "y": -0.239316,
       "size": 8
     },
     {
@@ -125,8 +137,8 @@
       "githubRefs": [],
       "bytes": 951,
       "degree": 4,
-      "x": -0.866025,
-      "y": -0.5,
+      "x": -0.748511,
+      "y": -0.663123,
       "size": 8
     },
     {
@@ -137,8 +149,8 @@
       "githubRefs": [],
       "bytes": 1639,
       "degree": 5,
-      "x": -0.5,
-      "y": -0.866025,
+      "x": -0.354605,
+      "y": -0.935016,
       "size": 12
     },
     {
@@ -149,8 +161,8 @@
       "githubRefs": [],
       "bytes": 3326,
       "degree": 6,
-      "x": 0,
-      "y": -1,
+      "x": 0.120537,
+      "y": -0.992709,
       "size": 8
     },
     {
@@ -161,8 +173,8 @@
       "githubRefs": [],
       "bytes": 5345,
       "degree": 9,
-      "x": 0.5,
-      "y": -0.866025,
+      "x": 0.568065,
+      "y": -0.822984,
       "size": 8
     },
     {
@@ -172,9 +184,9 @@
       "aliases": [],
       "githubRefs": [],
       "bytes": 10483,
-      "degree": 10,
-      "x": 0.866025,
-      "y": -0.5,
+      "degree": 11,
+      "x": 0.885456,
+      "y": -0.464723,
       "size": 8
     }
   ],
@@ -367,6 +379,13 @@
       "target": "wiki/topics/artifacts-and-questions.md",
       "type": "link",
       "relation": "link"
+    },
+    {
+      "id": "e05ae2ff17bc7aac",
+      "source": "wiki/journal/2026-12-03-git-delivery.md",
+      "target": "wiki/topics/module-delivery.md",
+      "type": "topic",
+      "relation": "topic"
     },
     {
       "id": "e56d58329e2a8982",

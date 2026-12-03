@@ -154,5 +154,10 @@ function main() {
   }
 }
 
-if (require.main === module) process.exit(main());
+if (require.main === module) {
+  process.stdout.on("error", (error) => {
+    if (error.code !== "EPIPE") throw error;
+  });
+  process.exitCode = main();
+}
 module.exports = { collectPulls, flattenPages, githubRequest, isWikiBotPull, mergeContext, parseArgs, reconcilePulls, selectMergedPulls, main };

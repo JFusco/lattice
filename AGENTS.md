@@ -19,3 +19,10 @@ Use `wiki/` as this repository's durable record of executed plans, decisions, an
 
 This managed block was installed for Codex, Cursor, and Claude (via `@AGENTS.md` in `CLAUDE.md`).
 <!-- wiki-skill:end -->
+
+## Git delivery
+
+- Work from a linked issue. Use the repository pull request template and include the closing issue reference.
+- Install dependencies with `pnpm install --frozen-lockfile` to enable Husky. Use scoped Conventional Commits with a lowercase scope, a subject of at most 50 characters, and body or footer lines of at most 72 characters.
+- Run `pnpm check` and validate the PR body with `pnpm run lint:pr < body.md`. Verify the latest PR head passed Commit message lint, Builder checks, and Wiki integrity before merging.
+- The wiki writer uses the repository's `BOT_TOKEN` to propose a reviewable pull request after a merge. Keep workflow logs and public documentation free of credential values.

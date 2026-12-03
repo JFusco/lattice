@@ -13,7 +13,9 @@
     "check": "pnpm typecheck && pnpm test && pnpm wiki:check",
     "graph:code": "sh scripts/code-map.sh",
     "test:unit": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint:commit": "commitlint --config commitlint.config.cjs",
+    "lint:pr": "node scripts/validate_pr_body.cjs"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
