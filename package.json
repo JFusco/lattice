@@ -1,0 +1,46 @@
+{
+  "name": "lattice",
+  "private": true,
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=24.14.0"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "wiki:check": "node scripts/wiki/check.cjs",
+    "lattice": "node apps/cli/lattice.ts",
+    "test": "node scripts/test.mjs && pnpm test:unit",
+    "check": "pnpm typecheck && pnpm test && pnpm wiki:check",
+    "graph:code": "sh scripts/code-map.sh",
+    "test:unit": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@types/node": "^24.10.0",
+    "@types/pg": "8.23.1",
+    "husky": "9.1.7",
+    "typescript": "5.9.3",
+    "vitest": "4.1.11"
+  },
+  "type": "module",
+  "bin": {
+    "lattice": "apps/cli/lattice.ts"
+  },
+  "dependencies": {
+    "@dbos-inc/dbos-sdk": "5.7.0",
+    "accessibility-standards": "1.0.0",
+    "ajv": "8.20.0",
+    "cms-field-vocabulary": "1.8.1",
+    "csv-parse": "7.0.3",
+    "exceljs": "4.4.0",
+    "fast-xml-parser": "5.12.1",
+    "fflate": "0.8.3",
+    "module-catalog": "1.0.0",
+    "pdf-parse": "2.4.5",
+    "pg": "8.23.1",
+    "sharp": "0.35.6",
+    "ui-design-brain": "1.18.9"
+  }
+}

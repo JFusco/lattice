@@ -1,0 +1,45 @@
+name: Builder checks
+on: pull_request
+permissions:
+  contents: read
+concurrency:
+  group: builder-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: lattice
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: lattice_checks
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 3s --health-timeout 3s --health-retries 15
+    env:
+      LATTICE_TEST_DATABASE_URL: postgresql://lattice:fixture-only@127.0.0.1:5432/lattice_checks
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.14.0'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Check title and commits
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          printf '%s\n' "$TITLE" | pnpm exec commitlint
+          pnpm exec commitlint --from "$BASE" --to "$HEAD"
+          node scripts/publication.mjs "$BASE" "$HEAD"
+      - run: pnpm check
+      - run: pnpm --filter @lattice/storybook exec playwright install --with-deps chromium
+      - run: pnpm --filter @lattice/storybook test:browser

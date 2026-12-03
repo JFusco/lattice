@@ -1,0 +1,10 @@
+node_modules/
+.lattice/
+.env
+.env.*
+!.env.example
+.next/
+storybook-static/
+test-results/
+graphify-out/
+*.tsbuildinfo
