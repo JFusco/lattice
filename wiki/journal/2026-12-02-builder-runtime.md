@@ -14,3 +14,5 @@ The naming engine now consumes the shared module catalog and checks required ren
 The [runtime guide](../../docs/runtime.md) identifies setup commands, data ownership and which evidence each check produces.
 
 The independent intake and layout review verified ten repairs. Make imports now retain motion evidence across linked resources and archive formats, and artifact revisions include the evidence a reader extracted. The arrangement canvas protects shared placement positions, identifies the opened revision before delivery, and prevents edits while saving. A separate PostgreSQL restart test reopens the selected revision and rejects modified or superseded receipts.
+
+Private Storybook builds include a module's functional spec and acceptance criteria beside its examples. The worker reads the exact stored revision. The generated story shows field names, criterion IDs and verification methods. Source evidence stays in private storage.

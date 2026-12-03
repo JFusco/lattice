@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { once } from 'node:events';
-import { mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createServer } from 'node:net';
@@ -12,6 +12,7 @@ import type { AddressInfo } from 'node:net';
 import { chromium } from 'playwright';
 import { generateSyntheticStarter } from './generate.ts';
 import { createLayoutReviewServer } from './worker.ts';
+import { buildStorybookWithSpecification } from './specification.ts';
 import { initialDraft, validateLayout } from '../../engines/composition/index.ts';
 import { inventory as base } from '../../engines/composition/fixtures/field-notes.ts';
 import type { Page } from 'playwright';
@@ -46,10 +47,25 @@ test(
       }
     }
     await bin('vitest', ['run', 'components']);
-    await Promise.all([
-      bin('next', ['build', '--webpack']),
-      bin('storybook', ['build', '--disable-telemetry']),
-    ]);
+    await bin('next', ['build', '--webpack']);
+    await buildStorybookWithSpecification(starter, {
+      moduleId: 'field-notes',
+      revision: 'reviewed-spec-revision',
+      storyPath: 'stories/Module.stories.tsx',
+      spec: {
+        name: 'Field notes',
+        fields: [{ name: 'Heading', templateId: 'private-template', fieldId: 'heading' }],
+        checks: ['Check the note opens with a keyboard.'],
+        mapping: { decision: 'reuse', component: 'Field note', renderingId: 'private-rendering', reason: 'Use the existing disclosure.' },
+        requirements: [{
+          id: 'AC-FIELDNOTE-2',
+          behavior: 'Opening the note reveals its body.',
+          verification: ['vitest', 'browser'],
+          evidence: [{ artifactId: 'private-source', revision: 'source-revision', locator: 'private-locator' }],
+        }],
+      },
+    }, () => bin('storybook', ['build', '--disable-telemetry']));
+    await assert.rejects(stat(join(starter, 'stories/lattice-specification-field-notes.stories.tsx')), { code: 'ENOENT' });
     await execute(
       process.execPath,
       ['--test', 'tests/field-note.browser.mjs', 'tests/carousel.browser.mjs'],
@@ -83,6 +99,7 @@ test(
       if (!html) await new Promise((ok) => setTimeout(ok, 100));
     }
     assert.match(html, /<h2[^>]*>Coastal path<\/h2>/);
+    assert.doesNotMatch(html, /reviewed-spec-revision|AC-FIELDNOTE-2/);
     const gallery = await fetch('http://127.0.0.1:' + nextPort + '/gallery');
     assert.equal(gallery.status, 200);
     assert.match(await gallery.text(), /Notes from the trail/);
@@ -95,6 +112,8 @@ test(
     });
     const storybookDir = join(starter, 'storybook-static');
     const index = JSON.parse(await readFile(join(storybookDir, 'index.json'), 'utf8'));
+    assert.equal(index.entries['modules-field-notes--pair'].title, 'Modules/Field notes');
+    assert.equal(index.entries['lattice-specification-field-notes--specification'].title, 'Modules/Field notes/Specification');
     const entries = Object.values(index.entries) as { title: string }[];
     for (const group of ['Styleguide', 'Primitives', 'Components', 'Modules', 'Templates'])
       assert.ok(entries.some((e) => e.title.startsWith(group + '/')));
@@ -176,6 +195,19 @@ test(
       await page.getByRole('button', { name: 'Move here' }).click();
     }
     const page = await open();
+    const specificationStory = origin + '/builds/tested-build/iframe.html?id=lattice-specification-field-notes--specification&viewMode=story';
+    assert.equal((await fetch(specificationStory)).status, 403);
+    const docs = await page.context().newPage();
+    await docs.goto(specificationStory);
+    await docs.getByRole('heading', { name: 'Field notes specification' }).waitFor();
+    assert.ok(await docs.getByRole('heading', { name: 'Functional specification' }).isVisible());
+    assert.ok(await docs.getByRole('heading', { name: 'Acceptance criteria' }).isVisible());
+    assert.ok(await docs.getByText('reviewed-spec-revision', { exact: true }).isVisible());
+    assert.ok(await docs.getByText('Heading', { exact: true }).isVisible());
+    assert.ok(await docs.getByText('AC-FIELDNOTE-2', { exact: true }).isVisible());
+    assert.ok(await docs.getByText('Verify with Vitest, Browser', { exact: true }).isVisible());
+    assert.doesNotMatch(await docs.locator('main').innerText(), /private-source|private-locator|private-rendering|private-template/);
+    await docs.close();
     // The story uses the same production details/summary and SDK field renderer as Next.
     await page.locator('[data-uid="coast"] summary').click();
     assert.ok(await page.getByText('The trail opens at low tide.').isVisible());

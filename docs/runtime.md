@@ -53,6 +53,8 @@ Keep App Router route files thin. Fetch content on the server and isolate intera
 
 Write browser assertions alongside the production component and its stories. After implementation, use Vitest for state, field transformation and conditional rendering behavior. Give each criterion an ID and declare its applicable evidence lanes. Passing test evidence requires an executed assertion for that ID against the reviewed commit. Layout, focus, pointer movement, SSR output, and published CMS values have their own checks.
 
+In a reviewed private Storybook build, open **Modules → <module name> → Specification**. This entry shows the functional spec, editable field names, checks, acceptance criteria and their verification methods for the exact spec revision used by the build. Name the module story group `Modules/<spec name>` to put the examples and the specification together in the sidebar. Include the module story in the run's owned implementation files and point Storybook's story glob at sibling `.stories.tsx` files. PostgreSQL holds the full spec and original evidence references. The generated Storybook shows a read-only view and belongs in the private review workspace. Use `lattice run acceptance <run> <commit>` to read recorded test outcomes.
+
 [Next.js Server and Client Components](https://nextjs.org/docs/app/getting-started/server-and-client-components) · [Next.js JSON-LD](https://nextjs.org/docs/app/guides/json-ld) · [Vercel React skills](https://github.com/vercel-labs/agent-skills) · [Vitest](https://vitest.dev/guide/)
 
 ## Designer motion references

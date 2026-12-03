@@ -224,7 +224,20 @@ export async function buildReviewedStarter(
     }
   }
   await pnpm(directory, ['run', 'build'], review.head);
-  await pnpm(directory, ['run', 'build-storybook'], review.head);
+  const buildStorybook = () => pnpm(directory, ['run', 'build-storybook'], review.head);
+  const storyPath = module.implementation?.find((path) => /\.stories\.[cm]?[jt]sx?$/.test(path));
+  if (storyPath) {
+    const { readSpecification } = await import('../../packages/engines/specification/store.ts');
+    const { buildStorybookWithSpecification } = await import('../../packages/adapters/storybook/specification.ts');
+    const { revision, body } = await readSpecification(run.id, module.id, state.specification!.revision);
+    await buildStorybookWithSpecification(
+      directory,
+      { moduleId: module.id, revision, spec: body, storyPath },
+      buildStorybook,
+    );
+  } else {
+    await buildStorybook();
+  }
   const storybookDir = await realpath(join(directory, 'storybook-static'));
   const applicationDir = await realpath(join(directory, '.next'));
   const buildId = digest([

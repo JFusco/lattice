@@ -27,7 +27,7 @@ export async function publishSpecification(run: string, moduleId: string, spec: 
 }
 export async function readSpecification(run: string, moduleId: string, revision?: string) {
   return database(async (client) => {
-    const { rows } = await client.query(
+    const { rows } = await client.query<{ revision: string; body: ModuleSpec; created_at: Date }>(
       `SELECT s.revision,s.body,s.created_at FROM lattice.specifications s
       JOIN lattice.documents d ON d.run_id=s.run_id AND d.kind='module-spec' AND d.record_key=s.module_id
       WHERE s.run_id=$1 AND s.module_id=$2 AND s.revision=coalesce($3,d.body->>'revision')`,
