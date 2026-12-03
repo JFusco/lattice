@@ -110,8 +110,15 @@
       "label": "Dependency maintenance",
       "type": "journal",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 408,
+      "githubRefs": [
+        {
+          "repository": "jfusco/lattice",
+          "kind": "issue",
+          "number": 9,
+          "url": "https://github.com/jfusco/lattice/issues/9"
+        }
+      ],
+      "bytes": 515,
       "degree": 1,
       "x": -0.978148,
       "y": 0.207912,
