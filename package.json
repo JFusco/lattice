@@ -37,7 +37,7 @@
     "exceljs": "4.4.0",
     "fast-xml-parser": "5.12.1",
     "fflate": "0.8.3",
-    "module-catalog": "https://api.github.com/repos/JFusco/module-catalog/tarball/01347b7dd7055734057f6b2b462f7ffb6d4d2046",
+    "module-catalog": "1.0.0",
     "pdf-parse": "2.4.5",
     "pg": "8.23.1",
     "sharp": "0.35.6",
