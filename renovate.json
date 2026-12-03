@@ -1,0 +1,20 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>JFusco/renovate-config:standard"],
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["* * * * 1"]
+  },
+  "packageRules": [
+    {
+      "description": "Treat the shared Module Catalog like the other first-party packages.",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["module-catalog"],
+      "schedule": [],
+      "minimumReleaseAge": null,
+      "dependencyDashboardApproval": false,
+      "groupName": null,
+      "prPriority": 10
+    }
+  ]
+}

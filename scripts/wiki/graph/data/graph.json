@@ -2,11 +2,11 @@
   "version": 1,
   "wikiRoot": "wiki",
   "counts": {
-    "nodes": 14,
-    "edges": 32,
+    "nodes": 15,
+    "edges": 33,
     "byType": {
       "index": 3,
-      "journal": 5,
+      "journal": 6,
       "plan": 3,
       "topic": 3
     }
@@ -39,8 +39,8 @@
       ],
       "bytes": 723,
       "degree": 7,
-      "x": 0.62349,
-      "y": 0.781831,
+      "x": 0.669131,
+      "y": 0.743145,
       "size": 8
     },
     {
@@ -58,8 +58,8 @@
       ],
       "bytes": 2018,
       "degree": 4,
-      "x": 0.222521,
-      "y": 0.974928,
+      "x": 0.309017,
+      "y": 0.951057,
       "size": 8
     },
     {
@@ -77,8 +77,8 @@
       ],
       "bytes": 951,
       "degree": 3,
-      "x": -0.222521,
-      "y": 0.974928,
+      "x": -0.104528,
+      "y": 0.994522,
       "size": 8
     },
     {
@@ -89,8 +89,8 @@
       "githubRefs": [],
       "bytes": 743,
       "degree": 1,
-      "x": -0.62349,
-      "y": 0.781831,
+      "x": -0.5,
+      "y": 0.866025,
       "size": 8
     },
     {
@@ -101,8 +101,20 @@
       "githubRefs": [],
       "bytes": 612,
       "degree": 1,
-      "x": -0.900969,
-      "y": 0.433884,
+      "x": -0.809017,
+      "y": 0.587785,
+      "size": 8
+    },
+    {
+      "id": "wiki/journal/2026-12-03-pin-courier.md",
+      "label": "Dependency maintenance",
+      "type": "journal",
+      "aliases": [],
+      "githubRefs": [],
+      "bytes": 408,
+      "degree": 1,
+      "x": -0.978148,
+      "y": 0.207912,
       "size": 8
     },
     {
@@ -113,8 +125,8 @@
       "githubRefs": [],
       "bytes": 3394,
       "degree": 2,
-      "x": 0.900969,
-      "y": 0.433884,
+      "x": 0.913545,
+      "y": 0.406737,
       "size": 12
     },
     {
@@ -125,8 +137,8 @@
       "githubRefs": [],
       "bytes": 743,
       "degree": 5,
-      "x": -1,
-      "y": 0,
+      "x": -0.978148,
+      "y": -0.207912,
       "size": 8
     },
     {
@@ -137,8 +149,8 @@
       "githubRefs": [],
       "bytes": 594,
       "degree": 3,
-      "x": -0.900969,
-      "y": -0.433884,
+      "x": -0.809017,
+      "y": -0.587785,
       "size": 8
     },
     {
@@ -149,8 +161,8 @@
       "githubRefs": [],
       "bytes": 951,
       "degree": 4,
-      "x": -0.62349,
-      "y": -0.781831,
+      "x": -0.5,
+      "y": -0.866025,
       "size": 8
     },
     {
@@ -161,8 +173,8 @@
       "githubRefs": [],
       "bytes": 1639,
       "degree": 5,
-      "x": -0.222521,
-      "y": -0.974928,
+      "x": -0.104528,
+      "y": -0.994522,
       "size": 12
     },
     {
@@ -173,8 +185,8 @@
       "githubRefs": [],
       "bytes": 3326,
       "degree": 6,
-      "x": 0.222521,
-      "y": -0.974928,
+      "x": 0.309017,
+      "y": -0.951057,
       "size": 8
     },
     {
@@ -185,8 +197,8 @@
       "githubRefs": [],
       "bytes": 5345,
       "degree": 9,
-      "x": 0.62349,
-      "y": -0.781831,
+      "x": 0.669131,
+      "y": -0.743145,
       "size": 8
     },
     {
@@ -196,9 +208,9 @@
       "aliases": [],
       "githubRefs": [],
       "bytes": 10483,
-      "degree": 12,
-      "x": 0.900969,
-      "y": -0.433884,
+      "degree": 13,
+      "x": 0.913545,
+      "y": -0.406737,
       "size": 8
     }
   ],
@@ -381,6 +393,13 @@
     {
       "id": "c4d8abac10228f02",
       "source": "wiki/journal/2026-12-02-storybook-layout-drafts.md",
+      "target": "wiki/topics/module-delivery.md",
+      "type": "topic",
+      "relation": "topic"
+    },
+    {
+      "id": "ce0991f574fecd4e",
+      "source": "wiki/journal/2026-12-03-pin-courier.md",
       "target": "wiki/topics/module-delivery.md",
       "type": "topic",
       "relation": "topic"
