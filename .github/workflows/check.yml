@@ -31,14 +31,11 @@ jobs:
           node-version: '24.14.0'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Check title and commits
+      - name: Scan public Git history
         env:
-          TITLE: ${{ github.event.pull_request.title }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          printf '%s\n' "$TITLE" | pnpm exec commitlint
-          pnpm exec commitlint --from "$BASE" --to "$HEAD"
           node scripts/publication.mjs "$BASE" "$HEAD"
       - run: pnpm check
       - run: pnpm --filter @lattice/storybook exec playwright install --with-deps chromium

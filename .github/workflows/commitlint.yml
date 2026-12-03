@@ -1,0 +1,65 @@
+name: Commit message lint
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commitlint-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  commitlint:
+    name: commitlint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.14.0'
+
+      - name: Enable pnpm through Corepack
+        run: corepack enable && corepack install
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate human-authored pull request body
+        if: >-
+          github.event.pull_request.head.repo.full_name != github.repository ||
+          (!startsWith(github.event.pull_request.head.ref, 'bot/wiki-') &&
+           !(startsWith(github.event.pull_request.head.ref, 'dependabot/') &&
+             github.event.pull_request.user.login == 'dependabot[bot]' &&
+             github.event.pull_request.user.type == 'Bot'))
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if [ -f scripts/graphify/refresh-pr.cjs ] && node scripts/graphify/refresh-pr.cjs; then
+            exit 0
+          fi
+          pnpm run lint:pr
+
+      - name: Lint pull request title and commits
+        if: >-
+          github.event.pull_request.head.repo.full_name != github.repository ||
+          !(startsWith(github.event.pull_request.head.ref, 'dependabot/') &&
+            github.event.pull_request.user.login == 'dependabot[bot]' &&
+            github.event.pull_request.user.type == 'Bot')
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          printf '%s\n' "$PR_TITLE" | pnpm run lint:commit
+          pnpm run lint:commit --from "$BASE" --to "$HEAD"
