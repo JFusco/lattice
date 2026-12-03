@@ -48,10 +48,13 @@ export function ContentTypesView({ name, modelKey, model, maxima }: {
       </section>
       <section aria-labelledby="cms-field-bindings">
         <h2 id="cms-field-bindings">Field bindings</h2>
-        <p className="doc-meta">Required status reflects the listed source. Character counts are advisory.</p>
+        <p className="doc-meta">Required status reflects the listed source. Character counts are advisory. Confirm validators, native IDs and placement rules in the target CMS.</p>
+        {rows.some(([, field]) => field.type === 'Field<string>' && !field.fieldId) && (
+          <p className="doc-meta">The SDK text field can represent single-line or multi-line content. Its storage type needs confirmation in the CMS.</p>
+        )}
         <div className="doc-table" role="region" aria-label="Field bindings table" tabIndex={0}>
           <table>
-            <thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Required status</th><th scope="col">Authoring guidance</th><th scope="col">Native confirmation</th></tr></thead>
+            <thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Required status</th><th scope="col">Authoring guidance</th><th scope="col">Live validator</th><th scope="col">Native confirmation</th></tr></thead>
             <tbody>{rows.map(([key, field]) => {
               const max = field.recommendation ? maxima[field.recommendation] : undefined;
               const proposed = field.basis === 'proposed';
@@ -60,9 +63,9 @@ export function ContentTypesView({ name, modelKey, model, maxima }: {
                 <td>{field.type}</td>
                 <td>{field.required}<div className="doc-meta">{basis[field.basis] ?? field.basis}</div></td>
                 <td>{typeof max === 'number' && <p>Recommended maximum of {max} characters</p>}{max === null && <p>Preview the full value</p>}{field.guidance && <p>{field.guidance}</p>}{max === undefined && !field.guidance && '—'}</td>
+                <td>{proposed ? 'Pending' : field.liveValidator ?? 'Pending'}</td>
                 <td>{proposed ? 'Proposed field' : <>
                   {field.nativeConfirmation ?? 'Pending'}
-                  <div className="doc-meta">Validator {field.liveValidator ?? 'pending'}</div>
                   {(field.templateId || field.fieldId) && <code>{[field.templateId, field.fieldId].filter(Boolean).join(' / ')}</code>}
                 </>}</td>
               </tr>;

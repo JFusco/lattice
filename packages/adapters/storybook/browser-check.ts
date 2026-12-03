@@ -173,7 +173,12 @@ export const cms = {
       await groups.nth(expectedGroups.length - 1).waitFor();
       assert.deepEqual((await groups.allTextContents()).map((label) => label.trim()), expectedGroups);
       await page.goto(origin + '/iframe.html?viewMode=story&id=modules-intro--content-types');
+      await page.getByRole('columnheader', { name: 'Live validator', exact: true }).waitFor();
+      const headers = await page.getByRole('columnheader').allTextContents();
+      const validatorColumn = headers.indexOf('Live validator');
+      assert.ok(validatorColumn >= 0);
       const row = page.getByRole('row', { name: /Title/ });
+      assert.equal(await row.locator('th,td').nth(validatorColumn).innerText(), 'Pending');
       await row.getByText('Proposed field', { exact: true }).waitFor();
       assert.ok(await row.getByText('Proposed', { exact: true }).isVisible());
       assert.ok(await page.getByText('Pending confirmation', { exact: true }).isVisible());

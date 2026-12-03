@@ -13,3 +13,5 @@ A catalog can carry source-backed design checks for the built canvas. A private 
 Agent preview handoffs now require a completed Claude implementation review, assigned Figma evidence, and passing browser acceptance for the same reviewed build. The worker records the Storybook asset fingerprint with the results and checks it before issuing a link. Browser cases report the accepted criteria they exercised.
 
 The first private gate rehearsal exposed a CLI mismatch with the pinned review helper. Lattice uses the helper’s supported model arguments and verifies the actual provider in the run receipt.
+
+The generated field table now gives live CMS validation a dedicated column. Proposed fields show a pending validator even when incoming fixture metadata contains a validator name. The Chromium catalog test checks the value in the rendered column.
