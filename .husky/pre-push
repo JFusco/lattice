@@ -1,1 +1,8 @@
+# The builder tests create their own repositories. Keep the push worktree's Git
+# environment out of those commands, including the linked worktree's index.
+git_local_environment=$(git rev-parse --local-env-vars) || exit $?
+for git_local_variable in $git_local_environment; do
+  unset "$git_local_variable"
+done
+
 pnpm check
