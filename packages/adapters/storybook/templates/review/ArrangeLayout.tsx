@@ -1,7 +1,9 @@
-import React, { Fragment, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import { availableMoves, movePlacement, validateLayout } from './layout';
 import type { LayoutInventory, Placement, Move, Slot } from './layout';
+import { findDropTarget, setDragPreview } from './layoutDrag';
+import type { DropTarget } from './layoutDrag';
 import { useReview } from './useReview';
 import './arrange.css';
 
@@ -34,13 +36,17 @@ export function ArrangeLayout({
   const { draft, inventory, busy } = review;
   const [arranging, setArranging] = useState(false);
   const [drag, setDrag] = useState('');
+  const [dropTarget, setDropTarget] = useState<DropTarget>();
   const [choice, setChoice] = useState('');
   const [announcement, setAnnouncement] = useState('');
   const [revision, setRevision] = useState('');
   const handles = useRef(new Map<string, HTMLButtonElement>());
   const focus = useRef('');
-  const orders = validateLayout(inventory, draft);
-  const moves = new Map(inventory.placements.map((p) => [p.uid, availableMoves(inventory, draft, p.uid)]));
+  const orders = useMemo(() => validateLayout(inventory, draft), [inventory, draft]);
+  const moves = useMemo(
+    () => new Map(inventory.placements.map((p) => [p.uid, availableMoves(inventory, draft, p.uid)])),
+    [inventory, draft],
+  );
   const name = (uid: string) => placementName(inventory.placements.find((p) => p.uid === uid)!);
   const label = (id: string) => inventory.slots.find((slot) => slot.id === id)!.label;
   useEffect(() => {
@@ -52,12 +58,17 @@ export function ArrangeLayout({
   // The dropdown must never name a revision other than the one delivery would select.
   useEffect(() => setRevision(''), [review.savedRevision]);
 
+  function endDrag() {
+    setDrag('');
+    setDropTarget(undefined);
+  }
+
   function apply(move: Move) {
     // A pending save or reopen owns the draft; a move now would be labelled with the wrong revision.
     if (busy) return;
     const next = movePlacement(inventory, draft, move.uid, move.toSlotId, move.position);
     review.edit(next);
-    setDrag('');
+    endDrag();
     setChoice('');
     focus.current = move.uid;
     setAnnouncement(
@@ -68,114 +79,134 @@ export function ArrangeLayout({
     const order = orders.get(id);
     if (!order) return null;
     const slot = inventory.slots.find((s) => s.id === id)!;
-    function gap(index: number) {
-      const from = order!.indexOf(drag);
-      const destination = from >= 0 && from < index ? index - 1 : index;
-      const move = moves.get(drag)?.find((m) => m.toSlotId === id && m.position === destination);
-      return (
-        <div
-          key={'gap-' + index}
-          data-gap={id + '-' + index}
-          data-active={Boolean(move)}
-          className="layout-gap"
-          onDragOver={(event) => {
-            if (move) {
-              event.preventDefault();
-              event.dataTransfer.dropEffect = 'move';
-            }
-          }}
-          onDrop={(event) => {
-            if (move && event.dataTransfer.getData('text/plain') === move.uid) {
-              event.preventDefault();
-              apply(move);
-            }
-          }}
-        >
-          {move && !order!.length && <span>Drop in {slot.label}</span>}
-        </div>
-      );
-    }
-    return (
+    const destinations = moves.get(drag)?.filter((move) => move.toSlotId === id) ?? [];
+    const showEmptyTarget =
+      arranging && !order.length &&
+      Array.from(moves.values()).some((options) => options.some((move) => move.toSlotId === id));
+    const active = dropTarget?.move.toSlotId === id ? dropTarget : undefined;
+    const placements = (
       <SlotFrame slot={slot}>
-        {order.map((uid, index) => {
+        {order.map((uid) => {
           const placement = inventory.placements.find((p) => p.uid === uid)!;
           const options = moves.get(uid)!;
           return (
-            <Fragment key={uid}>
-              {arranging && gap(index)}
-              <div
-                className="layout-placement"
-                data-uid={uid}
-                data-datasource={placement.datasourceId}
-                data-parameters={JSON.stringify(placement.parameters)}
-              >
-                {arranging && options.length > 0 && (
+            <div
+              key={uid}
+              className="layout-placement"
+              data-uid={uid}
+              data-dragging={drag === uid || undefined}
+              data-drop-edge={active?.anchor === uid ? active.edge : undefined}
+              data-datasource={placement.datasourceId}
+              data-parameters={JSON.stringify(placement.parameters)}
+            >
+              {arranging && options.length > 0 && (
+                <button
+                  type="button"
+                  className="layout-handle"
+                  aria-label={'Move ' + name(uid)}
+                  aria-expanded={choice === uid}
+                  disabled={busy}
+                  draggable={!busy}
+                  ref={(node) => {
+                    if (node) handles.current.set(uid, node);
+                    else handles.current.delete(uid);
+                  }}
+                  onDragStart={(event) => {
+                    event.dataTransfer.effectAllowed = 'move';
+                    event.dataTransfer.setData('text/plain', uid);
+                    setDragPreview(event, name(uid));
+                    setDrag(uid);
+                  }}
+                  onDragEnd={endDrag}
+                  onClick={() => setChoice(choice === uid ? '' : uid)}
+                >
+                  Move…
+                </button>
+              )}
+              {choice === uid && (
+                <form
+                  className="layout-move"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const index = Number(new FormData(event.currentTarget).get('destination'));
+                    apply(options[index]);
+                  }}
+                >
+                  <label>
+                    Destination{' '}
+                    <select aria-label="Destination" autoFocus name="destination">
+                      {options.map((move, n) => (
+                        <option key={n} value={n}>
+                          {label(move.toSlotId)} · position {move.position + 1}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button type="submit" disabled={busy}>
+                    Move here
+                  </button>
                   <button
                     type="button"
-                    className="layout-handle"
-                    aria-label={'Move ' + name(uid)}
-                    aria-expanded={choice === uid}
-                    disabled={busy}
-                    draggable
-                    ref={(node) => {
-                      if (node) handles.current.set(uid, node);
-                      else handles.current.delete(uid);
+                    onClick={() => {
+                      focus.current = uid;
+                      setChoice('');
                     }}
-                    onDragStart={(event) => {
-                      event.dataTransfer.effectAllowed = 'move';
-                      event.dataTransfer.setData('text/plain', uid);
-                      setDrag(uid);
-                    }}
-                    onDragEnd={() => setDrag('')}
-                    onClick={() => setChoice(choice === uid ? '' : uid)}
                   >
-                    Move…
+                    Cancel
                   </button>
-                )}
-                {choice === uid && (
-                  <form
-                    className="layout-move"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      const index = Number(new FormData(event.currentTarget).get('destination'));
-                      apply(options[index]);
-                    }}
-                  >
-                    <label>
-                      Destination{' '}
-                      <select aria-label="Destination" autoFocus name="destination">
-                        {options.map((move, n) => (
-                          <option key={n} value={n}>
-                            {label(move.toSlotId)} · position {move.position + 1}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <button type="submit" disabled={busy}>
-                      Move here
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        focus.current = uid;
-                        setChoice('');
-                      }}
-                    >
-                      Cancel
-                    </button>
-                  </form>
-                )}
-                {renderPlacement(
-                  placement,
-                  renderSlot,
-                  inventory.slots.filter((s) => s.parentUid === uid).map((s) => s.id),
-                )}
-              </div>
-            </Fragment>
+                </form>
+              )}
+              {renderPlacement(
+                placement,
+                renderSlot,
+                inventory.slots.filter((s) => s.parentUid === uid).map((s) => s.id),
+              )}
+            </div>
           );
         })}
-        {arranging && gap(order.length)}
+        {showEmptyTarget && (
+          <div className="layout-empty-drop" data-drop-active={Boolean(active)}>
+            Drop in {slot.label}
+          </div>
+        )}
       </SlotFrame>
+    );
+    return (
+      <div
+        className="layout-drop-slot"
+        data-layout-drop-slot={id}
+        onDragOver={(event) => {
+          if (!drag || busy) return;
+          event.stopPropagation();
+          const next = findDropTarget(event, slot, order, destinations);
+          if (next) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+          }
+          setDropTarget((current) =>
+            current?.move.toSlotId === next?.move.toSlotId &&
+            current?.move.position === next?.move.position &&
+            current?.anchor === next?.anchor &&
+            current?.edge === next?.edge
+              ? current
+              : next,
+          );
+        }}
+        onDragLeave={(event) => {
+          if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget))
+            setDropTarget((current) => (current?.move.toSlotId === id ? undefined : current));
+        }}
+        onDrop={(event) => {
+          if (!drag || busy) return;
+          event.stopPropagation();
+          const next = findDropTarget(event, slot, order, destinations);
+          if (!next || event.dataTransfer.getData('text/plain') !== next.move.uid) return;
+          event.preventDefault();
+          apply(next.move);
+        }}
+      >
+        {placements}
+      </div>
     );
   }
   return (
