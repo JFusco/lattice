@@ -19,7 +19,7 @@ import type { Page } from 'playwright';
 const execute = promisify(execFile);
 
 test(
-  'AC-FIELDNOTE-2 and AC-LAYOUT-1: reviewed production module, arrangement and immutable draft selection',
+  'AC-FIELDNOTE-2 and AC-LAYOUT-1: reviewed specification, production module and immutable layout draft',
   { timeout: 210_000 },
   async (t) => {
     const dir = await mkdtemp(join(tmpdir(), 'lattice-render-'));
@@ -54,7 +54,32 @@ test(
       storyPath: 'stories/Module.stories.tsx',
       spec: {
         name: 'Field notes',
-        fields: [{ name: 'Heading', templateId: 'private-template', fieldId: 'heading' }],
+        fields: [
+          { name: 'Heading', templateId: 'private-template', fieldId: 'heading' },
+          {
+            name: 'Introduction',
+            templateId: null,
+            fieldId: null,
+            authoring: {
+              type: 'Single-line text',
+              source: 'functional-specification',
+              required: true,
+              recommendedMaxCharacters: 72,
+            },
+          },
+          {
+            name: 'Summary',
+            templateId: null,
+            fieldId: null,
+            authoring: { type: 'Rich text', source: 'starter-contract', required: false },
+          },
+          {
+            name: 'Link',
+            templateId: null,
+            fieldId: null,
+            authoring: { type: 'Link', source: 'proposed' },
+          },
+        ],
         checks: ['Check the note opens with a keyboard.'],
         mapping: { decision: 'reuse', component: 'Field note', renderingId: 'private-rendering', reason: 'Use the existing disclosure.' },
         requirements: [{
@@ -203,7 +228,17 @@ test(
     assert.ok(await docs.getByRole('heading', { name: 'Functional specification' }).isVisible());
     assert.ok(await docs.getByRole('heading', { name: 'Acceptance criteria' }).isVisible());
     assert.ok(await docs.getByText('reviewed-spec-revision', { exact: true }).isVisible());
-    assert.ok(await docs.getByText('Heading', { exact: true }).isVisible());
+    const field = (name: string) => docs.locator('dl > div').filter({ has: docs.getByText(name, { exact: true }) });
+    assert.ok(await field('Heading').getByText('Type pending', { exact: true }).isVisible());
+    assert.ok(await field('Heading').getByText('Requirement pending', { exact: true }).isVisible());
+    assert.ok(await field('Introduction').getByText('Single-line text', { exact: true }).isVisible());
+    assert.ok(await field('Introduction').getByText('Required', { exact: true }).isVisible());
+    assert.match(await field('Introduction').innerText(), /Functional specification/);
+    assert.ok(await field('Introduction').getByText('Recommended maximum of 72 characters', { exact: true }).isVisible());
+    assert.ok(await field('Summary').getByText('Optional', { exact: true }).isVisible());
+    assert.match(await field('Summary').innerText(), /Starter contract/);
+    assert.ok(await field('Link').getByText('Requirement pending', { exact: true }).isVisible());
+    assert.match(await field('Link').innerText(), /Proposed/);
     assert.ok(await docs.getByText('AC-FIELDNOTE-2', { exact: true }).isVisible());
     assert.ok(await docs.getByText('Verify with Vitest, Browser', { exact: true }).isVisible());
     assert.doesNotMatch(await docs.locator('main').innerText(), /private-source|private-locator|private-rendering|private-template/);

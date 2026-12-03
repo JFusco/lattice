@@ -67,6 +67,34 @@ test('AC-SPEC-1 rejects stale evidence and a field from another template', async
     renderings: [{ id: 'news-view', component: 'News', templateIds: ['news'], slots: ['main'] }],
   };
   expect(await validateSpecification('run', value, inventory)).toEqual(value);
+  const withAuthoring = {
+    ...value,
+    fields: [
+      ...value.fields,
+      {
+        name: 'Introduction',
+        templateId: null,
+        fieldId: null,
+        authoring: {
+          source: 'functional-specification',
+          type: 'Single-line text',
+          required: false,
+          recommendedMaxCharacters: 72,
+        },
+      },
+      { name: 'Body', templateId: null, fieldId: null, authoring: { source: 'proposed', type: 'Rich text' } },
+    ],
+  };
+  expect(await validateSpecification('run', withAuthoring, inventory)).toEqual(withAuthoring);
+  for (const authoring of [
+    { type: 'Single-line text', required: true },
+    { source: 'proposed', required: 'false' },
+    { source: 'proposed', recommendedMaxCharacters: 0 },
+    { source: 'proposed', recommendedMaxCharacters: 7.5 },
+  ]) {
+    const fields = [{ ...value.fields[0], authoring }];
+    await expect(validateSpecification('run', { ...value, fields }, inventory)).rejects.toThrow('Invalid module spec');
+  }
   value.fields[0].fieldId = 'avatar';
   await expect(validateSpecification('run', value, inventory)).rejects.toThrow(
     'outside the verified template',

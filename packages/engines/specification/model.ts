@@ -1,5 +1,18 @@
 import { compileContract } from '../../contracts/validate.ts';
-export type Field = { name: string; templateId: string | null; fieldId: string | null };
+
+const authoringSources = ['starter-contract', 'functional-specification', 'proposed'] as const;
+export type FieldAuthoring = {
+  source: (typeof authoringSources)[number];
+  type?: string;
+  required?: boolean;
+  recommendedMaxCharacters?: number;
+};
+export type Field = {
+  name: string;
+  templateId: string | null;
+  fieldId: string | null;
+  authoring?: FieldAuthoring;
+};
 export type Requirement = {
   id: string;
   behavior: string;
@@ -27,6 +40,15 @@ function array(items: object, minItems = 1) {
   return { type: 'array', minItems, items };
 }
 const reference = object({ artifactId: string, revision: string, locator: string });
+const fieldAuthoring = object(
+  {
+    source: { enum: authoringSources },
+    type: { ...string, pattern: '\\S' },
+    required: { type: 'boolean' },
+    recommendedMaxCharacters: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
+  },
+  ['source'],
+);
 export const moduleSchema = object(
   {
     name: string,
@@ -41,7 +63,13 @@ export const moduleSchema = object(
         ['id', 'behavior', 'evidence'],
       ),
     ),
-    fields: array(object({ name: string, templateId: nullable, fieldId: nullable }), 0),
+    fields: array(
+      object(
+        { name: string, templateId: nullable, fieldId: nullable, authoring: fieldAuthoring },
+        ['name', 'templateId', 'fieldId'],
+      ),
+      0,
+    ),
     checks: array(string),
     mapping: object({
       decision: { enum: ['reuse', 'extend', 'new'] },
