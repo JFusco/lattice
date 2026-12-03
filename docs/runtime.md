@@ -31,6 +31,8 @@ Add `implementationTasks` to the module when its production code and stories nee
 
 Each task uses the implementation phase profile unless its optional `profile` names another profile configured at enrollment. `run status` shows the active task and completed agent executions. Each worker reads the previous accepted commit and writes only its assigned files. Code and browser-test source complete before the separate Vitest author runs. Independent review and the build check cover the assembled revision.
 
+Set `typecheck` on a task whose worktree should compile before promotion. Lattice installs the frozen starter dependencies and checks the actual local TypeScript and CMS SDK types. A compiler failure leaves the previous commit accepted and sends the diagnostics to the same worker for one correction.
+
 To carry an existing specification into a new run, provide `specificationSource` with its `runId`, `moduleId` and full `revision`. Import the same artifact revisions and evidence locators into the new run. Lattice checks the target name, inspects that target for the new run, and validates the stored specification against its new run inputs before handing it to a worker.
 
 ## Records and recovery

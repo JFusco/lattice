@@ -195,7 +195,7 @@ async function processModule(
         const reason = (error as Error).message;
         if (
           corrections < 1 &&
-          /Invalid v1 worker result|Invalid module spec|Specification cites|Accepted result|Output outside assignment|Evidence locator outside|Superseded or mismatched worker result|not valid JSON|Unexpected token/.test(
+          /Invalid v1 worker result|Invalid module spec|Specification cites|Accepted result|Output outside assignment|Evidence locator outside|Superseded or mismatched worker result|not valid JSON|Unexpected token|Implementation typecheck failed/.test(
             reason,
           )
         ) {

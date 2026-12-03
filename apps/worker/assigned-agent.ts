@@ -89,6 +89,7 @@ async function invoke(
       order,
       state.candidate ?? state.priorCandidate ?? run.starter!.base,
       context,
+      task?.typecheck,
     );
   }
   return runAgent(profile, order, context);

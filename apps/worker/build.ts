@@ -72,6 +72,7 @@ export async function runCodeAttempt(
   order: WorkOrder,
   base: string,
   context: unknown,
+  typecheck = false,
 ) {
   const attempt = openAttempt(run.starter!.repo, base, join(runDirectory(run.id), 'attempts'), order);
   try {
@@ -79,6 +80,10 @@ export async function runCodeAttempt(
     if (outcome.result.status !== 'accepted') return outcome;
     for (const output of outcome.result.outputs)
       await writeOwnedFile(attempt.directory, output.path, output.content);
+    if (typecheck) {
+      const { checkTaskTypes } = await import('./task-typecheck.ts');
+      await checkTaskTypes(attempt.directory);
+    }
     const candidate = sealAttempt(attempt, order);
     return { ...outcome, sealed: { attempt, candidate } };
   } finally {

@@ -16,6 +16,7 @@ export type ImplementationTask = {
   readPaths?: string[];
   assetPaths?: string[];
   profile?: string;
+  typecheck?: boolean;
 };
 export type ModuleInput = {
   id: string;
@@ -116,7 +117,8 @@ const validInput = compileContract({
             items: {
               type: 'object', additionalProperties: false,
               required: ['id', 'objective', 'outputs'],
-              properties: { id, objective: text, outputs: strings, readPaths: strings, assetPaths: strings, profile: id },
+              properties: { id, objective: text, outputs: strings, readPaths: strings, assetPaths: strings, profile: id,
+                typecheck: { type: 'boolean' } },
             },
           },
           specificationSource: {

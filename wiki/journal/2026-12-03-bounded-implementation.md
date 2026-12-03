@@ -12,3 +12,5 @@ Large templates can split implementation, Storybook stories and browser-test sou
 A new run can reuse an existing specification by exact revision after checking its assigned artifact evidence and inspecting the enrolled target again. It builds its own test evidence.
 
 Each task may explicitly select a profile from the run’s pinned configuration. The default implementation profile still applies when the task omits a selection. The worker records the configured profile and observed provider for each accepted work order.
+
+A trial build generated properties from an older CMS SDK. An optional task check now runs the starter’s local TypeScript against the frozen lockfile before the worker seals the candidate. The worker gets the compiler diagnostics for a correction while the previous commit stays accepted.
