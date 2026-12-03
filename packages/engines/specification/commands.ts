@@ -3,7 +3,10 @@ import { specificationContext, validateSpecification } from './index.ts';
 import { importVocabulary } from './vocabulary.ts';
 export async function specCommands([action, run, path]: string[]) {
   if (!run) throw new Error('Expected a run identifier');
-  if (action === 'map' && path)
+  if (action === 'catalog') {
+    const { namingCatalog } = await import('./catalog.ts');
+    console.log(JSON.stringify(namingCatalog, null, 2));
+  } else if (action === 'map' && path)
     console.log(
       JSON.stringify(
         await (

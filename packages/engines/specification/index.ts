@@ -6,11 +6,12 @@ import { runDirectory } from '../../contracts/private.ts';
 import { frontendRequirements } from './frontend.ts';
 import { privateVocabulary } from './vocabulary.ts';
 import { authorities } from './authority.ts';
+import { namingCatalog, lookupName, assessRendering } from './catalog.ts';
 import { moduleSchema, checkShape } from './model.ts';
 
 export type Inventory = {
   templates: { id: string; fieldIds: string[] }[];
-  renderings?: { id: string; component: string; templateIds: string[]; slots: string[] }[];
+  renderings?: { id: string; component: string; templateIds: string[]; slots: string[]; capabilities?: string[] }[];
 };
 export async function currentInventory(run: string): Promise<Inventory | undefined> {
   try {
@@ -33,6 +34,7 @@ export async function specificationContext(run: string, provider?: string) {
   }
   return {
     moduleSchema,
+    namingCatalog,
     standards: frontendRequirements,
     authorities: authorities(provider),
     officialSkills: await frontendSkills(),
@@ -69,6 +71,9 @@ export async function validateSpecification(run: string, value: unknown, invento
     );
     if (!rendering || value.fields.some((f) => f.templateId && !rendering.templateIds.includes(f.templateId)))
       throw new Error('Reuse decision lacks a matching verified rendering and template');
+    const required = lookupName(mapping.component).requiredCapabilities;
+    if (mapping.decision === 'reuse' && required.length && assessRendering(required, rendering.capabilities).status !== 'matched')
+      throw new Error('Reuse needs verified rendering capabilities for ' + mapping.component);
   }
   return value;
 }

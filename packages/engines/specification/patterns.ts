@@ -6,7 +6,7 @@ import { authorities } from './authority.ts';
 import { privateVocabulary } from './vocabulary.ts';
 import type { Inventory } from './index.ts';
 const require = createRequire(import.meta.url);
-const normalize = (value: string) => value.trim().toLowerCase().replace(/[-_]+/g, ' ');
+import { normalizeName as normalize, lookupName, assessRendering, namingCatalog } from './catalog.ts';
 type Pattern = {
   name: string;
   slug: string;
@@ -22,15 +22,19 @@ export async function mapComponent(run: string, term: string, inventory?: Invent
     ),
   );
   const privateNaming = await privateVocabulary(run);
-  const matches =
-    privateNaming?.rows.filter((r) =>
-      [r['Source term'], r['Source alias'], r['Preferred family']].some((x) => x && normalize(x) === name),
-    ) ?? [];
-  const acceptedNames = new Set([name, ...patterns.map((p) => normalize(p.name))]);
+  const match = lookupName(term);
+  const known = match.definitions.length || match.aliases.length;
+  const acceptedNames = new Set(
+    (patterns.length ? patterns.map((p) => p.name) : known ? match.families : [term]).map(normalize),
+  );
   const candidates = inventory?.renderings?.filter((r) => acceptedNames.has(normalize(r.component))) ?? [];
   return {
     term,
     candidates,
+    catalogMatch: match,
+    capabilityChecks: match.requiredCapabilities.length ? candidates.map((r) => ({
+      renderingId: r.id, ...assessRendering(match.requiredCapabilities, r.capabilities),
+    })) : [],
     patterns: await Promise.all(
       patterns.map(async (p) => ({
         pattern: p.slug,
@@ -41,8 +45,9 @@ export async function mapComponent(run: string, term: string, inventory?: Invent
         ),
       })),
     ),
-    vocabularyRows: matches,
-    revision: privateNaming?.revision ?? null,
+    vocabularyRows: privateNaming?.rows.filter((row) => [row['Source term'], row['Source alias'], row['Preferred family']]
+      .some((value) => value && normalize(value) === name)) ?? [],
+    revision: namingCatalog.revision,
     decision:
       'Check the existing rendering, editable field ownership, content and destination slot before selecting reuse, extend or new.',
   };

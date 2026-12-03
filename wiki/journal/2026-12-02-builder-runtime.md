@@ -9,4 +9,8 @@ Added a runnable PostgreSQL-backed worker, revisioned source intake, module spec
 
 Motion intake accepts a designer’s Make code ZIP or exported source folder, retains source-line references, and binds the viewport and supplemental preview to the revision. Chromium exercised the optional Motion and Embla carousel in the generated site.
 
+The naming engine now consumes the shared module catalog and checks required rendering behavior against the selected target inventory. CMS Field Vocabulary supplies the separate provider field operations.
+
 The [runtime guide](../../docs/runtime.md) identifies setup commands, data ownership and which evidence each check produces.
+
+The independent intake and layout review verified ten repairs. Make imports now retain motion evidence across linked resources and archive formats, and artifact revisions include the evidence a reader extracted. The arrangement canvas protects shared placement positions, identifies the opened revision before delivery, and prevents edits while saving. A separate PostgreSQL restart test reopens the selected revision and rejects modified or superseded receipts.
