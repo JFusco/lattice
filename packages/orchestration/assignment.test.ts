@@ -6,6 +6,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { digest, assertOrder, checkAnswers, verifyResult } from '../contracts/agents/index.ts';
 import type { WorkOrder } from '../contracts/agents/index.ts';
+import { assignment } from './assignment.ts';
+import { createRun } from './run.ts';
+import type { BuildInput, State } from './run.ts';
+import { starterContext } from '../../apps/worker/build.ts';
+import { readStarterAssets } from '../../apps/worker/starter-assets.ts';
 import {
   acceptReviewedHead,
   closeAttempt,
@@ -121,6 +126,76 @@ test('Late and unowned candidates cannot replace the accepted file; independent 
     closeAttempt(repairAttempt);
     attempts.forEach(closeAttempt);
   } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('Each implementation task owns only its files and reads the previous sealed revision', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'lattice-split-'));
+  const previousHome = process.env.LATTICE_HOME;
+  process.env.LATTICE_HOME = directory;
+  try {
+    const repo = join(directory, 'starter');
+    mkdirSync(repo);
+    const git = (...args: string[]) =>
+      execFileSync('git', ['-c', 'core.hooksPath=/dev/null', '-C', repo, ...args], { encoding: 'utf8' }).trim();
+    git('init', '-q');
+    writeFileSync(join(repo, 'unshared.txt'), 'unshared');
+    mkdirSync(join(repo, 'public'));
+    const logo = join(repo, 'public/logo.svg');
+    writeFileSync(logo, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 12"></svg>');
+    git('add', 'unshared.txt', 'public/logo.svg');
+    git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@localhost', 'commit', '-qm', 'initial');
+    const base = git('rev-parse', 'HEAD');
+    writeFileSync(logo, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120"></svg>');
+    assert.deepEqual(await readStarterAssets(repo, base, ['public/logo.svg']), [{
+      path: 'public/logo.svg', url: '/logo.svg', blob: git('rev-parse', base + ':public/logo.svg'),
+      width: 24, height: 12, format: 'svg',
+    }]);
+    const first = { id: 'tokens', objective: 'Define tokens', outputs: ['tokens.css'] };
+    const second = { id: 'component', objective: 'Use tokens', outputs: ['component.tsx'], readPaths: ['tokens.css'] };
+    const input: BuildInput = {
+      target: 'fixture', starter: { repo, base },
+      modules: [{ id: 'page', objective: 'Build page', implementation: ['tokens.css', 'component.tsx'],
+        tests: ['component.test.tsx'], implementationTasks: [first, second], readPaths: ['unshared.txt'] }],
+    };
+    for (const invalid of [[first], [first, { ...second, outputs: first.outputs }], [first, { ...second, id: first.id }]]) {
+      await assert.rejects(createRun('invalid-split', 'agents', {
+        ...input, modules: [{ ...input.modules[0], implementationTasks: invalid }],
+      }), /partition|Duplicate implementation task ID/);
+    }
+    const run = await createRun('valid-split', 'agents', input);
+    const module = run.modules[0];
+    const stage = 'implement-module-and-stories';
+    const state: State = {
+      runId: run.id, moduleId: module.id, phase: stage, status: 'working', taskId: first.id,
+      decisions: [], dialogue: [], outputs: [], evidence: [], timeouts: 0,
+    };
+    const firstOrder = assignment(run, module, stage, [], state, 1, first);
+    assert.deepEqual(firstOrder.ownedOutputs, first.outputs);
+    assert.equal(firstOrder.objective, first.objective);
+    const firstAttempt = openAttempt(repo, base, join(directory, 'attempts'), firstOrder);
+    writeFileSync(join(firstAttempt.directory, 'tokens.css'), ':root { --color: blue; }');
+    state.candidate = promoteCandidate(firstAttempt, sealAttempt(firstAttempt, firstOrder), firstOrder);
+    closeAttempt(firstAttempt);
+    state.taskId = second.id;
+    const secondOrder = assignment(run, module, stage, [], state, 2, second);
+    assert.deepEqual(secondOrder.ownedOutputs, second.outputs);
+    assert.equal(secondOrder.assignmentId, assignment(run, module, stage, [], state, 2, second).assignmentId);
+    assert.notEqual(secondOrder.inputDigest, assignment(run, module, stage, [], { ...state, candidate: base }, 2, second).inputDigest);
+    const context = starterContext(run, state, secondOrder);
+    assert.equal(context?.base, state.candidate);
+    assert.deepEqual(context?.files, { 'tokens.css': ':root { --color: blue; }' });
+    const secondAttempt = openAttempt(repo, state.candidate, join(directory, 'attempts'), secondOrder);
+    writeFileSync(join(secondAttempt.directory, 'component.tsx'), 'export const label = "Heading";');
+    const sealed = sealAttempt(secondAttempt, secondOrder);
+    assert.equal(promoteCandidate(secondAttempt, sealed, secondOrder), sealed);
+    closeAttempt(secondAttempt);
+    assert.equal(git('show', sealed + ':tokens.css'), ':root { --color: blue; }');
+    assert.equal(git('rev-parse', 'HEAD'), base);
+  } finally {
+    if (previousHome === undefined) delete process.env.LATTICE_HOME;
+    else process.env.LATTICE_HOME = previousHome;
     rmSync(directory, { recursive: true, force: true });
   }
 });

@@ -29,9 +29,10 @@ export function starterContext(run: Run, state: State, order: WorkOrder) {
   const base = state.candidate ?? state.priorCandidate ?? run.starter.base;
   const paths = git(run.starter.repo, ['ls-tree', '-r', '--name-only', base]).trim().split('\n');
   const module = run.modules.find((m) => m.id === order.moduleId)!;
+  const task = module.implementationTasks?.find((item) => item.id === state.taskId);
   const reads = new Set([
-    ...(module.readPaths ?? []),
-    ...(module.implementation ?? []),
+    ...(task ? task.readPaths ?? [] : module.readPaths ?? []),
+    ...(!task ? module.implementation ?? [] : []),
     ...order.ownedOutputs,
     'package.json',
     'tsconfig.json',

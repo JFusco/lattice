@@ -2,12 +2,12 @@
   "version": 1,
   "wikiRoot": "wiki",
   "counts": {
-    "nodes": 16,
-    "edges": 34,
+    "nodes": 18,
+    "edges": 40,
     "byType": {
       "index": 3,
-      "journal": 7,
-      "plan": 3,
+      "journal": 8,
+      "plan": 4,
       "topic": 3
     }
   },
@@ -39,8 +39,8 @@
       ],
       "bytes": 723,
       "degree": 7,
-      "x": 0.707107,
-      "y": 0.707107,
+      "x": 0.766044,
+      "y": 0.642788,
       "size": 8
     },
     {
@@ -58,8 +58,8 @@
       ],
       "bytes": 2018,
       "degree": 4,
-      "x": 0.382683,
-      "y": 0.92388,
+      "x": 0.5,
+      "y": 0.866025,
       "size": 8
     },
     {
@@ -77,8 +77,33 @@
       ],
       "bytes": 951,
       "degree": 3,
-      "x": 0,
-      "y": 1,
+      "x": 0.173648,
+      "y": 0.984808,
+      "size": 8
+    },
+    {
+      "id": "wiki/journal/2026-12-03-bounded-implementation.md",
+      "label": "Bounded implementation assignments",
+      "type": "journal",
+      "aliases": [],
+      "githubRefs": [
+        {
+          "repository": "jfusco/lattice",
+          "kind": "issue",
+          "number": 15,
+          "url": "https://github.com/jfusco/lattice/issues/15"
+        },
+        {
+          "repository": "jfusco/lattice",
+          "kind": "issue",
+          "number": 23,
+          "url": "https://github.com/jfusco/lattice/issues/23"
+        }
+      ],
+      "bytes": 1118,
+      "degree": 4,
+      "x": -0.173648,
+      "y": 0.984808,
       "size": 8
     },
     {
@@ -89,8 +114,8 @@
       "githubRefs": [],
       "bytes": 418,
       "degree": 1,
-      "x": -0.382683,
-      "y": 0.92388,
+      "x": -0.5,
+      "y": 0.866025,
       "size": 8
     },
     {
@@ -101,8 +126,8 @@
       "githubRefs": [],
       "bytes": 743,
       "degree": 1,
-      "x": -0.707107,
-      "y": 0.707107,
+      "x": -0.766044,
+      "y": 0.642788,
       "size": 8
     },
     {
@@ -113,8 +138,8 @@
       "githubRefs": [],
       "bytes": 612,
       "degree": 1,
-      "x": -0.92388,
-      "y": 0.382683,
+      "x": -0.939693,
+      "y": 0.34202,
       "size": 8
     },
     {
@@ -137,8 +162,8 @@
       "githubRefs": [],
       "bytes": 3394,
       "degree": 2,
-      "x": 0.92388,
-      "y": 0.382683,
+      "x": 0.939693,
+      "y": 0.34202,
       "size": 12
     },
     {
@@ -149,8 +174,8 @@
       "githubRefs": [],
       "bytes": 743,
       "degree": 5,
-      "x": -0.92388,
-      "y": -0.382683,
+      "x": -0.939693,
+      "y": -0.34202,
       "size": 8
     },
     {
@@ -161,8 +186,8 @@
       "githubRefs": [],
       "bytes": 594,
       "degree": 3,
-      "x": -0.707107,
-      "y": -0.707107,
+      "x": -0.766044,
+      "y": -0.642788,
       "size": 8
     },
     {
@@ -173,8 +198,27 @@
       "githubRefs": [],
       "bytes": 951,
       "degree": 4,
-      "x": -0.382683,
-      "y": -0.92388,
+      "x": -0.5,
+      "y": -0.866025,
+      "size": 8
+    },
+    {
+      "id": "wiki/plans/2026-12-03-bound-implementation-assignments-by-file-ownership-9d2eab70fb.md",
+      "label": "Bound implementation assignments by file ownership",
+      "type": "plan",
+      "aliases": [],
+      "githubRefs": [
+        {
+          "repository": "jfusco/lattice",
+          "kind": "issue",
+          "number": 15,
+          "url": "https://github.com/jfusco/lattice/issues/15"
+        }
+      ],
+      "bytes": 1088,
+      "degree": 3,
+      "x": -0.173648,
+      "y": -0.984808,
       "size": 8
     },
     {
@@ -182,11 +226,18 @@
       "label": "Plan ledger",
       "type": "index",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 1639,
-      "degree": 5,
-      "x": 0,
-      "y": -1,
+      "githubRefs": [
+        {
+          "repository": "jfusco/lattice",
+          "kind": "issue",
+          "number": 15,
+          "url": "https://github.com/jfusco/lattice/issues/15"
+        }
+      ],
+      "bytes": 1986,
+      "degree": 6,
+      "x": 0.173648,
+      "y": -0.984808,
       "size": 12
     },
     {
@@ -195,10 +246,10 @@
       "type": "topic",
       "aliases": [],
       "githubRefs": [],
-      "bytes": 3326,
-      "degree": 6,
-      "x": 0.382683,
-      "y": -0.92388,
+      "bytes": 3814,
+      "degree": 9,
+      "x": 0.5,
+      "y": -0.866025,
       "size": 8
     },
     {
@@ -209,8 +260,8 @@
       "githubRefs": [],
       "bytes": 5345,
       "degree": 9,
-      "x": 0.707107,
-      "y": -0.707107,
+      "x": 0.766044,
+      "y": -0.642788,
       "size": 8
     },
     {
@@ -220,9 +271,9 @@
       "aliases": [],
       "githubRefs": [],
       "bytes": 10483,
-      "degree": 14,
-      "x": 0.92388,
-      "y": -0.382683,
+      "degree": 15,
+      "x": 0.939693,
+      "y": -0.34202,
       "size": 8
     }
   ],
@@ -284,6 +335,13 @@
       "relation": "topic"
     },
     {
+      "id": "3a2a8d36658f8543",
+      "source": "wiki/plans/INDEX.md",
+      "target": "wiki/plans/2026-12-03-bound-implementation-assignments-by-file-ownership-9d2eab70fb.md",
+      "type": "link",
+      "relation": "link"
+    },
+    {
       "id": "3aa903ec9f8c0d11",
       "source": "wiki/journal/2026-12-02-storybook-layout-drafts.md",
       "target": "wiki/topics/module-delivery.md",
@@ -291,9 +349,23 @@
       "relation": "link"
     },
     {
+      "id": "47189070ff099bf6",
+      "source": "wiki/plans/2026-12-03-bound-implementation-assignments-by-file-ownership-9d2eab70fb.md",
+      "target": "wiki/topics/agent-routing.md",
+      "type": "topic",
+      "relation": "topic"
+    },
+    {
       "id": "527064c4b283dc6a",
       "source": "wiki/plans/2026-11-30-initialize-the-lattice-wiki-and-record-the-builder-design-9f6a903b65.md",
       "target": "wiki/topics/module-delivery.md",
+      "type": "topic",
+      "relation": "topic"
+    },
+    {
+      "id": "5ac93433a49fb9b9",
+      "source": "wiki/journal/2026-12-03-bounded-implementation.md",
+      "target": "wiki/topics/agent-routing.md",
       "type": "topic",
       "relation": "topic"
     },
@@ -459,11 +531,32 @@
       "relation": "link"
     },
     {
+      "id": "f266d7c7511bae09",
+      "source": "wiki/journal/2026-12-03-bounded-implementation.md",
+      "target": "wiki/topics/module-delivery.md",
+      "type": "topic",
+      "relation": "topic"
+    },
+    {
+      "id": "f75c541551e27dcd",
+      "source": "wiki/journal/2026-12-03-bounded-implementation.md",
+      "target": "wiki/topics/agent-routing.md",
+      "type": "link",
+      "relation": "link"
+    },
+    {
       "id": "f83f3fa520f51e2d",
       "source": "wiki/plans/2026-12-02-implement-the-reusable-site-builder-runtime-0c221bada7.md",
       "target": "wiki/topics/module-delivery.md",
       "type": "topic",
       "relation": "topic"
+    },
+    {
+      "id": "fa45d28b55c69e28",
+      "source": "wiki/journal/2026-12-03-bounded-implementation.md",
+      "target": "wiki/plans/2026-12-03-bound-implementation-assignments-by-file-ownership-9d2eab70fb.md",
+      "type": "plan",
+      "relation": "plan"
     }
   ]
 }

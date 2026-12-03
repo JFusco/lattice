@@ -1,8 +1,12 @@
 import { createHash } from 'node:crypto';
 import { database } from '../../storage/database.ts';
 import type { ModuleSpec } from './model.ts';
-export async function publishSpecification(run: string, moduleId: string, spec: ModuleSpec) {
-  const revision = createHash('sha256').update(JSON.stringify(spec)).digest('hex');
+export async function publishSpecification(
+  run: string,
+  moduleId: string,
+  spec: ModuleSpec,
+  revision = createHash('sha256').update(JSON.stringify(spec)).digest('hex'),
+) {
   await database(async (client) => {
     await client.query(
       'INSERT INTO lattice.specifications(run_id,module_id,revision,body) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING',

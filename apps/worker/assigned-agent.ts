@@ -8,6 +8,7 @@ import { listArtifacts } from '../../packages/engines/intake/index.ts';
 import { syntheticResult } from '../../packages/orchestration/assignment.ts';
 import type { Run, State, ModuleInput } from '../../packages/orchestration/run.ts';
 import { runCodeAttempt, starterContext } from './build.ts';
+import { readStarterAssets } from './starter-assets.ts';
 
 export async function sources(run: Run, module: ModuleInput) {
   const records = (await listArtifacts(run.id)).filter(
@@ -47,9 +48,11 @@ async function invoke(
     };
   const evidence = await sources(run, module);
   if (digest(order.inputs) !== digest(refs(evidence))) throw new Error('Assignment inputs have changed');
+  const scopedWriter = !peer && module.implementationTasks &&
+    (order.stage === 'implement-module-and-stories' || order.stage === 'write-unit-tests');
   const { specificationContext } = await import('../../packages/engines/specification/index.ts');
   const guidance =
-    order.stage === 'interpret-artifacts' || order.stage === 'inspect-cms' || peer
+    order.stage === 'interpret-artifacts' || order.stage === 'inspect-cms' || peer || scopedWriter
       ? undefined
       : await specificationContext(run.id);
   // Only evidence assigned to this module is visible to its runner.
@@ -57,15 +60,26 @@ async function invoke(
     guidance.artifacts = guidance.artifacts.filter(
       (a) => !module.sourceIds || module.sourceIds.includes(a.id),
     );
+  const starter = starterContext(run, state, order);
+  const task = module.implementationTasks?.find((item) => item.id === state.taskId);
+  const assets = task?.assetPaths && starter
+    ? await readStarterAssets(run.starter!.repo, starter.base, task.assetPaths)
+    : undefined;
   const context = {
     guidance,
     correctionFromLastAttempt: state.correction,
     targetInspection: state.targetInspection,
     evidence,
-    priorOutputs: state.outputs,
-    dialogue: state.dialogue,
+    priorOutputs: scopedWriter ? state.outputs.filter((output) => output.path.endsWith('.spec.json')) : state.outputs,
+    dialogue: scopedWriter ? state.dialogue.filter(({ from, result }) =>
+      from === 'coordinator' || result.status === 'ask-human' || result.status === 'ask-peer') : state.dialogue,
+    ...(scopedWriter && {
+      taskId: state.taskId,
+      moduleObjective: module.objective,
+      standards: (await import('../../packages/engines/specification/frontend.ts')).frontendRequirements,
+    }),
     developerDecisions: state.decisions,
-    starter: starterContext(run, state, order),
+    starter: starter && { ...starter, assets },
   };
   if (!peer && (order.stage === 'implement-module-and-stories' || order.stage === 'write-unit-tests')) {
     return runCodeAttempt(

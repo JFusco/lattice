@@ -9,12 +9,21 @@ import { compileContract } from '../contracts/validate.ts';
 import { checkOwnedPath } from '../adapters/agents/candidate.ts';
 import type { Profile, Question, Answer, WorkOrder, WorkerResult } from '../contracts/agents/index.ts';
 
+export type ImplementationTask = {
+  id: string;
+  objective: string;
+  outputs: string[];
+  readPaths?: string[];
+  assetPaths?: string[];
+};
 export type ModuleInput = {
   id: string;
   objective: string;
   sourceIds?: string[];
   readPaths?: string[];
   implementation?: string[];
+  implementationTasks?: ImplementationTask[];
+  specificationSource?: { runId: string; moduleId: string; revision: string };
   tests?: string[];
 };
 export type BuildInput = {
@@ -51,6 +60,7 @@ export type State = {
   runId: string;
   moduleId: string;
   phase: string;
+  taskId?: string;
   status: 'working' | 'pending' | 'blocked' | 'accepted';
   order?: WorkOrder;
   pending?: { digest: string; questions: Question[]; answerCommand: string };
@@ -61,6 +71,7 @@ export type State = {
   executions?: {
     assignmentId: string;
     stage: string;
+    taskId?: string;
     configured: Profile;
     observed: { runner: string; model: string; effort: string };
     usage?: { inputTokens?: number; outputTokens?: number };
@@ -99,6 +110,19 @@ const validInput = compileContract({
           sourceIds: { ...strings, items: id },
           readPaths: strings,
           implementation: strings,
+          implementationTasks: {
+            type: 'array', minItems: 1, maxItems: 100,
+            items: {
+              type: 'object', additionalProperties: false,
+              required: ['id', 'objective', 'outputs'],
+              properties: { id, objective: text, outputs: strings, readPaths: strings, assetPaths: strings },
+            },
+          },
+          specificationSource: {
+            type: 'object', additionalProperties: false,
+            required: ['runId', 'moduleId', 'revision'],
+            properties: { runId: id, moduleId: id, revision: { type: 'string', pattern: '^[a-f0-9]{64}$' } },
+          },
           tests: strings,
         },
       },
@@ -192,6 +216,27 @@ export async function createRun(idValue: string, mode: Run['mode'], input: unkno
     if (m.implementation && !m.tests) throw new Error('List owned post-implementation Vitest outputs');
     if (m.tests && !m.implementation) throw new Error('Unit-test assignments require implementation outputs');
     [...(m.readPaths ?? []), ...(m.implementation ?? []), ...(m.tests ?? [])].forEach(checkOwnedPath);
+    if (m.implementationTasks) {
+      const tasks = m.implementationTasks;
+      const owned = tasks.flatMap((task) => task.outputs);
+      if (new Set(tasks.map((task) => task.id)).size !== tasks.length)
+        throw new Error('Duplicate implementation task ID');
+      if (!m.implementation || owned.length !== m.implementation.length ||
+          new Set(owned).size !== owned.length || owned.some((path) => !m.implementation!.includes(path)))
+        throw new Error('Implementation tasks must partition the module’s owned outputs');
+      for (const task of tasks) {
+        task.readPaths?.forEach(checkOwnedPath);
+        for (const path of task.assetPaths ?? []) {
+          checkOwnedPath(path);
+          if (!path.startsWith('public/') || !/\.(avif|gif|jpe?g|png|svg|webp)$/i.test(path))
+            throw new Error('Implementation asset evidence must name a public image');
+        }
+      }
+      if (m.tests?.some((path) => owned.includes(path)))
+        throw new Error('Implementation tasks and Vitest must own different files');
+    }
+    if (m.specificationSource?.runId === idValue)
+      throw new Error('A specification source must be an earlier run');
   }
   const routing = JSON.parse(
     await readFile(new URL('../../config/agent-phases.json', import.meta.url), 'utf8'),

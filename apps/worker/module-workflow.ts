@@ -8,6 +8,7 @@ import { promoteCandidate } from '../../packages/adapters/agents/candidate.ts';
 import { finishCandidate } from './finish-candidate.ts';
 import { sources, refs, dispatch, coordinatorWorkflow } from './assigned-agent.ts';
 import { logTransition, save, waitForCommand } from './questions.ts';
+import { acceptSpecification, reuseSpecification } from './specification-source.ts';
 
 async function processModule(
   run: Run,
@@ -29,21 +30,25 @@ async function processModule(
     priorCandidate: revision?.base,
   };
   const phases = [
-    'interpret-artifacts',
-    'inspect-cms',
-    'specify-module',
-    ...(module.implementation ? ['implement-module-and-stories'] : []),
-    ...(module.tests ? ['write-unit-tests'] : []),
+    ...(module.specificationSource ? [] : [{ stage: 'interpret-artifacts' }, { stage: 'inspect-cms' }]),
+    { stage: 'specify-module' },
+    ...(module.implementationTasks?.map((task) => ({ stage: 'implement-module-and-stories', task })) ??
+      (module.implementation ? [{ stage: 'implement-module-and-stories' }] : [])),
+    ...(module.tests ? [{ stage: 'write-unit-tests' }] : []),
   ];
   let attempt = 0;
-  for (const stage of phases) {
+  for (const phase of phases) {
+    const { stage } = phase;
+    const task = 'task' in phase ? phase.task : undefined;
     state.phase = stage;
+    if (task) state.taskId = task.id;
+    else delete state.taskId;
     delete state.correction;
     let corrections = 0;
     let attemptsWithoutDecision = 0;
     for (;;) {
       // The provisional order gives missing-input and configuration failures a scoped retry command.
-      state.order = assignment(run, module, stage, [], state, ++attempt);
+      state.order = assignment(run, module, stage, [], state, ++attempt, task);
       try {
         if (stage === 'inspect-cms') {
           state.targetInspection = await DBOS.runStep(
@@ -55,9 +60,21 @@ async function processModule(
           );
         }
         const current = await DBOS.runStep(() => sources(run, module), { name: 'read-inputs' });
-        const order = (state.order = assignment(run, module, stage, refs(current), state, attempt));
+        const order = (state.order = assignment(run, module, stage, refs(current), state, attempt, task));
         state.status = 'working';
         await save(state);
+        if (stage === 'specify-module' && module.specificationSource) {
+          const { body, record, inspection } = await DBOS.runStep(
+            () => reuseSpecification(run, module, order.inputs),
+            { name: 'reuse-verified-module-spec' },
+          );
+          state.targetInspection = inspection;
+          state.specification = record;
+          state.outputs.push({ path: order.ownedOutputs[0], revision: record.revision, content: JSON.stringify(body) });
+          state.evidence = order.inputs;
+          await save(state);
+          break;
+        }
         if (++attemptsWithoutDecision > 6)
           throw new Error('Assignment exhausted its dialogue budget; inspect the conversation and retry');
         const outcome = await DBOS.runStep(() => dispatch(run, module, order, state, false), {
@@ -76,6 +93,7 @@ async function processModule(
         (state.executions ??= []).push({
           assignmentId: order.assignmentId,
           stage,
+          ...(task && { taskId: task.id }),
           configured: run.profiles[run.phases[stage]],
           observed: outcome.observed,
           usage: outcome.usage,
@@ -148,24 +166,7 @@ async function processModule(
         }
         if (stage === 'specify-module') {
           state.specification = await DBOS.runStep(
-            async () => {
-              const { validateSpecification, publishSpecification } =
-                await import('../../packages/engines/specification/index.ts');
-              const spec = await validateSpecification(run.id, JSON.parse(result.outputs[0].content));
-              for (const requirement of spec.requirements)
-                for (const ref of requirement.evidence) {
-                  if (
-                    !order.inputs.some(
-                      (item) =>
-                        item.id === ref.artifactId &&
-                        item.revision === ref.revision &&
-                        item.locator === ref.locator,
-                    )
-                  )
-                    throw new Error('Specification cites evidence outside the assigned inputs');
-                }
-              return publishSpecification(run.id, module.id, spec);
-            },
+            async () => (await acceptSpecification(run, module, order.inputs, JSON.parse(result.outputs[0].content))).record,
             { name: 'verify-module-spec' },
           );
         }

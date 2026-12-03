@@ -25,6 +25,14 @@ pnpm lattice run resume first-build
 
 The synthetic workflow exercises a pending human question. Resume returns its full answer command and the expected question IDs. Run that command with the developer’s actual reply on stdin. A new shell can resume the same build. A real agent run uses `--input <private-build.json>` with the target name, module IDs, objectives, source IDs, private starter repository and base commit, owned implementation and test files, and authorized check commands. Install the pinned review helper with `sh scripts/setup-review.sh` and official frontend skills with `pnpm lattice skills sync` before dispatching model work. Start from a starter with a committed lockfile and configured Next.js, Storybook and Vitest commands.
 
+### Divide a template into implementation tasks
+
+Add `implementationTasks` to the module when its production code and stories need separate assignments. Each task has an `id`, `objective`, and `outputs`. The tasks run in array order. Together their outputs must cover the module’s `implementation` list exactly once. Each task can provide `readPaths` for source files and `assetPaths` for tracked images under `public/`. Lattice supplies the images’ intrinsic dimensions and Git blob IDs from the task’s input commit.
+
+Each worker reads the previous accepted commit and writes only its assigned files. `run status` shows the active task and completed agent executions. Code and browser-test source complete before the separate Vitest author runs. Independent review and the build check cover the assembled revision.
+
+To carry an existing specification into a new run, provide `specificationSource` with its `runId`, `moduleId` and full `revision`. Import the same artifact revisions and evidence locators into the new run. Lattice checks the target name, inspects that target for the new run, and validates the stored specification against its new run inputs before handing it to a worker.
+
 ## Records and recovery
 
 PostgreSQL holds DBOS execution state and, with a configured database, imported original bytes, source revisions and extracted evidence, functional specs, acceptance criteria, layout draft selections and phase telemetry. The `lattice` schema separates application records from DBOS internals. A spec revision identifies the precise requirements and artifact versions it used. Test evidence includes the criterion ID, test title, lane and code commit. Unknown provider usage stays unreported.
