@@ -26,3 +26,7 @@ This managed block was installed for Codex, Cursor, and Claude (via `@AGENTS.md`
 - Install dependencies with `pnpm install --frozen-lockfile` to enable Husky. Use scoped Conventional Commits with a lowercase scope, a subject of at most 50 characters, and body or footer lines of at most 72 characters.
 - Run `pnpm check` and validate the PR body with `pnpm run lint:pr < body.md`. Verify the latest PR head passed Commit message lint, Builder checks, and Wiki integrity before merging.
 - The wiki writer uses the repository's `BOT_TOKEN` to propose a reviewable pull request after a merge. Keep workflow logs and public documentation free of credential values.
+
+## Graphify code map
+
+Use the repository's [Graphify skill](.agents/skills/graphify/SKILL.md) to trace maintained source relationships. Run `pnpm graph:code` for a code-only rebuild. Install the native Git preview hooks from the primary checkout after Husky's validation hooks are active.
