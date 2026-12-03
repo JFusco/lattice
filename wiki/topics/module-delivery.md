@@ -33,7 +33,7 @@ In the proposed v1, open a story under **Templates** and choose **Arrange layout
 
 The template protects the **header, footer, and their entire subtrees** from layout changes even when the CMS exposes a rendering there. Global navigation, shared chrome, and fixed template regions are likewise ineligible as move sources or drop targets. A button, image, heading, card, or React wrapper inside an editable module moves with its owning module. A child can move separately only when it has its own verified, movable CMS placement in an editable slot. Keep locked content visible so reviewers can judge the full page.
 
-A reviewer grabs a movable placement by its handle and drags it horizontally or vertically. The canvas highlights destinations permitted by both the template and the CMS and shows an insertion marker at the precise gap under the pointer. An empty compatible column exposes a drop area.
+A reviewer grabs a movable placement by its handle and drags it horizontally or vertically. The drag preview shows the placement's name. The canvas marks one hovered insertion point permitted by both the template and the CMS. The marker overlays the preview so existing placements keep their positions until drop. An empty compatible column exposes a drop area.
 
 | Gesture | Change to the template |
 | --- | --- |

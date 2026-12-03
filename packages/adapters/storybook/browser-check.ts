@@ -275,23 +275,54 @@ test(
       (await post(api.replace(build.runId, 'another-run'), { previousRevision: 0, draft: body })).status(),
       404,
     );
-    await page
-      .getByRole('button', { name: 'Move Coastal path', exact: true })
-      .dragTo(page.locator('[data-gap="left-2"]'));
+    const handle = page.getByRole('button', { name: 'Move Coastal path', exact: true });
+    const leftItems = page.locator('[data-slot="left"] > [data-uid]');
+    const geometry = () => leftItems.evaluateAll((items) =>
+      items.map((item) => item.getBoundingClientRect().toJSON()),
+    );
+    const order = () => leftItems.evaluateAll((items) => items.map((item) => item.getAttribute('data-uid')));
+    async function hoverAfter(axis: 'row' | 'stack') {
+      const [source, ridge] = await Promise.all([handle.boundingBox(), leftItems.last().boundingBox()]);
+      assert.ok(source && ridge);
+      await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+      await page.mouse.down();
+      const x = ridge.x + ridge.width * (axis === 'row' ? 0.8 : 0.5);
+      const y = ridge.y + ridge.height * (axis === 'stack' ? 0.8 : 0.5);
+      await page.mouse.move(x, y, { steps: 12 });
+      await page.mouse.move(x + 1, y);
+      await page.locator('[data-uid="ridge"][data-drop-edge="' + (axis === 'row' ? 'right' : 'bottom') + '"]').waitFor();
+    }
+    const beforeDrag = await geometry();
+    await hoverAfter('row');
+    assert.deepEqual(await geometry(), beforeDrag);
+    assert.deepEqual(await order(), ['coast', 'ridge']);
+    assert.equal(await page.locator('[data-drop-edge], [data-drop-active="true"]').count(), 1);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await page.locator('[data-dragging], [data-drop-edge]').first().waitFor({ state: 'detached' });
+    assert.deepEqual(await order(), ['coast', 'ridge']);
+    await handle.dragTo(page.locator('[data-uid="protected-child"]'));
+    assert.deepEqual(await order(), ['coast', 'ridge']);
+    assert.equal(await page.locator('[data-drop-edge], [data-drop-active="true"]').count(), 0);
+    await hoverAfter('row');
+    await page.mouse.up();
     await page.waitForFunction(
       () => document.querySelector('[data-slot="left"] > [data-uid]')?.getAttribute('data-uid') === 'ridge',
     );
-    assert.deepEqual(
-      await page
-        .locator('[data-slot="left"] > [data-uid]')
-        .evaluateAll((els) => els.map((el) => el.getAttribute('data-uid'))),
-      ['ridge', 'coast'],
+    assert.deepEqual(await order(), ['ridge', 'coast']);
+    await page.reload();
+    await page.setViewportSize({ width: 390, height: 1000 });
+    await page.getByRole('button', { name: 'Arrange layout' }).click();
+    await hoverAfter('stack');
+    await page.mouse.up();
+    await page.waitForFunction(
+      () => document.querySelector('[data-slot="left"] > [data-uid]')?.getAttribute('data-uid') === 'ridge',
     );
+    await page.setViewportSize({ width: 1280, height: 1000 });
     await page.reload();
     await page.getByRole('button', { name: 'Arrange layout' }).click();
     // Actual pointer drag from the row into a previously empty column.
-    const handle = page.getByRole('button', { name: 'Move Coastal path', exact: true });
-    const gap = page.locator('[data-gap="right-0"]');
+    const gap = page.locator('[data-slot="right"] .layout-empty-drop');
     await handle.dragTo(gap);
     await page.locator('[data-slot="right"] [data-uid="coast"]').waitFor();
     assert.match((await page.getByRole('status').first().textContent()) ?? '', /Coastal path|Unsaved/);
