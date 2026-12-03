@@ -6,11 +6,14 @@ import type { Evidence, Extraction } from '../../engines/intake/types.ts';
 const maxBytes = 50 * 1024 * 1024;
 const source = /\.(?:tsx?|jsx?|css|scss|json|md|html)$/i;
 const motion =
-  /\b(?:animate|animation|transition|variants|keyframes|duration|stagger|spring|useScroll|useTransform|useReducedMotion|prefers-reduced-motion|embla|whileHover|whileTap)\b/i;
+  /\b(?:animate|animation|transition|variants|keyframes|duration|stagger|spring|useScroll|useTransform|useReducedMotion|prefers-reduced-motion|embla|whileHover|whileTap|whileInView|whileFocus|whileDrag|exit|AnimatePresence|useSpring|useAnimate|useMotionValue|motion\.\w+)\b/i;
 function allowed(name: string) {
   return !name
     .split('/')
     .some((p) => p.startsWith('.') || ['node_modules', 'dist', 'build', '__MACOSX'].includes(p));
+}
+export function isProjectSource(name: string) {
+  return source.test(name) && allowed(name);
 }
 function validateName(name: string) {
   if (
@@ -27,7 +30,8 @@ export async function folderArchive(directory: string) {
   let size = 0;
   async function visit(relative: string) {
     const entries = await readdir(join(directory, relative), { withFileTypes: true });
-    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+    // Code-unit order keeps the archive bytes independent of the worker locale.
+    for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
       const name = posix.join(relative, entry.name);
       validateName(name);
       if (!allowed(name)) continue;
@@ -47,9 +51,11 @@ export async function folderArchive(directory: string) {
   await visit('');
   return Buffer.from(zipSync(files, { level: 0, mtime: new Date(2000, 0, 1) }));
 }
-export function readMakeArchive(bytes: Buffer): Extraction {
+export function readMakeArchive(bytes: Buffer, format: '.zip' | '.make'): Extraction {
   if (bytes.length > maxBytes) throw new Error('Design archive exceeds 50 MiB');
-  if (bytes.length < 2 || bytes.readUInt16BE(0) !== 0x504b)
+  if (bytes.length < 2 || bytes.readUInt16BE(0) !== 0x504b) {
+    // Only an opaque native Make container is a legitimate reference; a damaged code ZIP is a read failure.
+    if (format !== '.make') throw new Error('The code archive is not a readable ZIP file.');
     return {
       status: 'reference-only',
       evidence: [],
@@ -57,13 +63,14 @@ export function readMakeArchive(bytes: Buffer): Extraction {
         'This native Make snapshot has no exported project sources. Supply Download code ZIP or the shared Make link.',
       ],
     };
+  }
   let total = 0,
     count = 0;
   const files = unzipSync(bytes, {
     filter: (entry) => {
       validateName(entry.name);
       if (++count > 4000) throw new Error('Too many project entries');
-      if (!source.test(entry.name) || !allowed(entry.name)) return false;
+      if (!isProjectSource(entry.name)) return false;
       total += entry.originalSize;
       if (total > maxBytes || entry.originalSize > 2 * 1024 * 1024)
         throw new Error('Expanded design source exceeds the intake limit');

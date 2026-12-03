@@ -84,7 +84,7 @@ export async function importArtifact(
           chunks.push(part);
         }
         bytes = Buffer.concat(chunks);
-        const ext = extname(url.pathname);
+        const ext = extname(url.pathname).toLowerCase();
         const isText = response.headers.get('content-type')?.startsWith('text/plain');
         extraction = await extractDocument(bytes, ext || (isText ? '.txt' : ''));
       }
@@ -105,12 +105,21 @@ export async function importArtifact(
     extraction = { status: bytes ? 'partial' : 'unavailable', evidence: [], warnings: [message] };
   }
   const contentDigest = digest(bytes ?? JSON.stringify([source, extraction]));
-  const revision = preview || viewport ? digest(JSON.stringify([contentDigest, viewport, preview?.href])) : contentDigest;
   // Supplemental metadata only becomes citable alongside readable source.
   if (extraction.evidence.length) {
     if (viewport) extraction.evidence.push({ locator: 'sample:viewport', text: viewport });
     if (preview) extraction.evidence.push({ locator: 'sample:preview', text: preview.href });
   }
+  // A revision identifies the citable evidence, not only the bytes another reader may interpret differently.
+  const revision = digest(
+    JSON.stringify([
+      contentDigest,
+      viewport ?? null,
+      preview?.href ?? null,
+      extraction.status,
+      extraction.evidence.map((row) => [row.locator, row.text]),
+    ]),
+  );
   const sample = preview || viewport ? { contentDigest, viewport, preview: preview?.href } : undefined;
   if (process.env.DBOS_SYSTEM_DATABASE_URL) {
     const artifact: Artifact = {

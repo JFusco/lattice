@@ -1,5 +1,5 @@
 import { zipSync, strToU8 } from 'fflate';
-import { readMakeArchive } from './make-export.ts';
+import { isProjectSource, readMakeArchive } from './make-export.ts';
 import type { Extraction } from '../../engines/intake/types.ts';
 type Item = { type?: string; text?: string; uri?: string; resource?: { uri?: string; text?: string } };
 async function responseData(response: Response) {
@@ -70,12 +70,28 @@ export async function readMakeLink(url: URL): Promise<{ bytes?: Buffer; extracti
   }
   if (!sources.size) throw new Error('No Make source resources returned. Import the designer’s code ZIP.');
   const files: Record<string, Uint8Array> = Object.create(null);
-  for (const uri of sources) {
+  const missing: string[] = [];
+  // Code-unit order keeps the snapshot bytes independent of the server's discovery order.
+  for (const uri of [...sources].sort()) {
+    const name = decodeURIComponent(uri.slice(prefix.length));
     const resources = await call('resources/read', { uri });
-    for (const item of resources.contents ?? [])
-      if (item.uri === uri && typeof item.text === 'string')
-        files[decodeURIComponent(uri.slice(prefix.length))] = strToU8(item.text);
+    let text: string | undefined;
+    for (const item of (resources.contents ?? []) as Item[])
+      if (item.uri === uri && typeof item.text === 'string') text = item.text;
+    if (text !== undefined) files[name] = strToU8(text);
+    else if (isProjectSource(name)) missing.push(name);
   }
+  const unread = 'Figma Make returned no source text for ' + missing.join(', ') + '.';
+  if (missing.length && !Object.keys(files).length) throw new Error(unread);
   const bytes = Buffer.from(zipSync(files, { level: 0, mtime: new Date(2000, 0, 1) }));
-  return { bytes, extraction: readMakeArchive(bytes) };
+  const extraction = readMakeArchive(bytes, '.zip');
+  if (!missing.length) return { bytes, extraction };
+  return {
+    bytes,
+    extraction: {
+      ...extraction,
+      status: 'partial',
+      warnings: [...extraction.warnings, unread + ' The source snapshot is incomplete.'],
+    },
+  };
 }

@@ -186,7 +186,9 @@ export function validateLayout(inventory: LayoutInventory, draft: LayoutDraft): 
     for (const slot of [source, destination]) {
       const current = orders.get(slot.id)!;
       for (const [index, original] of slot.order.entries()) {
-        if (placements.get(original)!.fixed && current[index] !== original)
+        // Shared and unbound siblings are protected like fixed ones: a neighbouring move must not shift them.
+        const placement = placements.get(original)!;
+        if ((placement.fixed || placement.binding !== 'verified') && current[index] !== original)
           throw Error('Fixed position in ' + slot.id + ' would change');
       }
     }

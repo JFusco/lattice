@@ -12,7 +12,7 @@ import type { AddressInfo } from 'node:net';
 import { chromium } from 'playwright';
 import { generateSyntheticStarter } from './generate.ts';
 import { createLayoutReviewServer } from './worker.ts';
-import { initialDraft } from '../../engines/composition/index.ts';
+import { initialDraft, validateLayout } from '../../engines/composition/index.ts';
 import { inventory as base } from '../../engines/composition/fixtures/field-notes.ts';
 import type { Page } from 'playwright';
 const execute = promisify(execFile);
@@ -255,8 +255,30 @@ test(
         .evaluateAll((els) => els.map((e) => e.getAttribute('data-uid'))),
       ['coast', 'ridge'],
     );
+    // An open move form cannot change the layout while its save response is pending.
+    const rightOrder = () =>
+      page
+        .locator('[data-slot="right"] > [data-uid]')
+        .evaluateAll((els) => els.map((e) => e.getAttribute('data-uid')));
+    await page.getByRole('button', { name: 'Move Ridge walk', exact: true }).click();
+    let release: () => void = () => {};
+    const held = new Promise<void>((ok) => {
+      release = () => ok();
+    });
+    await page.route('**/layout-drafts', async (route) => {
+      await held;
+      await route.continue();
+    });
     await page.getByRole('button', { name: 'Save draft' }).click();
+    await page.getByRole('button', { name: 'Move here', disabled: true }).waitFor();
+    await page.locator('.layout-move').evaluate((form) => (form as HTMLFormElement).requestSubmit());
+    assert.deepEqual(await rightOrder(), ['coast', 'ridge']);
+    release();
     await page.getByText('Saved · revision 2', { exact: true }).waitFor();
+    await page.unroute('**/layout-drafts');
+    const stored = await (await page.request.get(api + '/layout-' + build.buildId + '/2')).json();
+    assert.deepEqual(await rightOrder(), validateLayout(inventory, stored.draft).get('right'));
+    await page.getByRole('button', { name: 'Cancel' }).click();
     await page.setViewportSize({ width: 380, height: 800 });
     const columns = await page
       .locator('[data-columns] > section')
@@ -265,6 +287,9 @@ test(
     const fresh = await open();
     await fresh.getByText('Saved · revision 2', { exact: true }).waitFor();
     await fresh.getByLabel('Revision', { exact: true }).selectOption('1');
+    // Choosing a revision without opening it cannot select the open revision 2 for delivery.
+    await fresh.getByRole('button', { name: 'Select for delivery', disabled: true }).waitFor();
+    assert.ok(await fresh.getByRole('button', { name: 'Select for delivery' }).isDisabled());
     await fresh.getByRole('button', { name: 'Open revision' }).click();
     await fresh.getByText('Saved · revision 1', { exact: true }).waitFor();
     await fresh.getByRole('button', { name: 'Select for delivery' }).click();

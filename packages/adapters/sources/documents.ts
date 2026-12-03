@@ -15,7 +15,7 @@ export async function extractDocument(bytes: Buffer, extension: string): Promise
     };
   }
   if (extension === '.zip' || extension === '.make')
-    return (await import('./make-export.ts')).readMakeArchive(bytes);
+    return (await import('./make-export.ts')).readMakeArchive(bytes, extension);
   if (extension === '.docx') return readWord(bytes);
   if (extension === '.xlsx') {
     const book = new ExcelJS.Workbook();

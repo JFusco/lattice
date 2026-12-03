@@ -49,8 +49,12 @@ export function ArrangeLayout({
       focus.current = '';
     }
   }, [draft, choice]);
+  // The dropdown must never name a revision other than the one delivery would select.
+  useEffect(() => setRevision(''), [review.savedRevision]);
 
   function apply(move: Move) {
+    // A pending save or reopen owns the draft; a move now would be labelled with the wrong revision.
+    if (busy) return;
     const next = movePlacement(inventory, draft, move.uid, move.toSlotId, move.position);
     review.edit(next);
     setDrag('');
@@ -147,7 +151,9 @@ export function ArrangeLayout({
                         ))}
                       </select>
                     </label>
-                    <button type="submit">Move here</button>
+                    <button type="submit" disabled={busy}>
+                      Move here
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -214,7 +220,15 @@ export function ArrangeLayout({
                 >
                   Open revision
                 </button>
-                <button type="button" disabled={busy || !review.savedRevision} onClick={review.select}>
+                <button
+                  type="button"
+                  disabled={
+                    busy ||
+                    !review.savedRevision ||
+                    (Boolean(revision) && Number(revision) !== review.savedRevision)
+                  }
+                  onClick={review.select}
+                >
                   Select for delivery
                 </button>
               </>

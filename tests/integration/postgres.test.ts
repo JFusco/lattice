@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -10,6 +12,16 @@ import { publishSpecification, readSpecification } from '../../packages/engines/
 import { ingestVitest, acceptanceReport } from '../../packages/engines/verification/test-evidence.ts';
 import { recordEvent, telemetry } from '../../packages/orchestration/telemetry.ts';
 import { database } from '../../packages/storage/database.ts';
+import {
+  activateReviewedBuild,
+  prepareReview,
+  readLayout,
+  saveLayout,
+  selectLayout,
+} from '../../packages/adapters/storybook/storage.ts';
+import { inventory } from '../../packages/engines/composition/fixtures/field-notes.ts';
+import { initialDraft, movePlacement } from '../../packages/engines/composition/index.ts';
+
 test(
   'PostgreSQL restores artifact bytes, versioned criteria and commit-specific results without the intake workspace',
   { skip: !process.env.LATTICE_TEST_DATABASE_URL },
@@ -71,5 +83,81 @@ test(
       'Show introduction',
     );
     assert.equal((await acceptanceReport(run, head))[0].status, 'pending');
+  },
+);
+
+test(
+  'a fresh reader restores the selected PostgreSQL layout revision and rejects changed content and a superseded build',
+  { skip: !process.env.LATTICE_TEST_DATABASE_URL },
+  async (t) => {
+    process.env.DBOS_SYSTEM_DATABASE_URL = process.env.LATTICE_TEST_DATABASE_URL!;
+    const runId = randomUUID();
+    const home = await mkdtemp(join(tmpdir(), 'lattice-layout-db-'));
+    const writer = join(home, 'writer');
+    const reader = join(home, 'reader');
+    const build = {
+      runId,
+      target: inventory.target,
+      buildId: 'build-1',
+      commit: 'a'.repeat(40),
+      storybookDir: writer,
+    };
+    t.after(async () => {
+      await rm(home, { recursive: true, force: true });
+      await database((client) => client.query('DELETE FROM lattice.documents WHERE run_id=$1', [runId]));
+    });
+
+    await prepareReview(writer, build, inventory);
+    const original = movePlacement(inventory, initialDraft(inventory), 'coast', 'right', 0);
+    const first = await saveLayout(writer, build, inventory, original, 0);
+    const updated = movePlacement(inventory, original, 'ridge', 'right', 1);
+    const second = await saveLayout(writer, build, inventory, updated, 1);
+    assert.equal(first.receipt.revision, 1);
+    assert.equal(second.receipt.revision, 2);
+    assert.notEqual(second.receipt.digest, first.receipt.digest);
+    await assert.rejects(saveLayout(writer, build, inventory, updated, 1), /newer draft exists/);
+    const reopened = await readLayout(writer, build, inventory, first.receipt.id, 1);
+    assert.deepEqual(reopened, first);
+    assert.deepEqual(await selectLayout(writer, build, inventory, reopened.receipt.id, 1), first.receipt);
+    await rm(writer, { recursive: true, force: true });
+
+    // Each invocation starts a new runtime and pool with an independent filesystem location.
+    async function readInFreshProcess() {
+      const { stdout } = await promisify(execFile)(
+        process.execPath,
+        [
+          '--input-type=module',
+          '--eval',
+          `const [moduleUrl, directory, build, inventory] = process.argv.slice(1);
+         const { readSelectedLayout } = await import(moduleUrl);
+         const saved = await readSelectedLayout(directory, JSON.parse(build), JSON.parse(inventory));
+         console.log(JSON.stringify(saved));`,
+          new URL('../../packages/adapters/storybook/storage.ts', import.meta.url).href,
+          reader,
+          JSON.stringify(build),
+          JSON.stringify(inventory),
+        ],
+        { env: { ...process.env, LATTICE_HOME: reader } },
+      );
+      return JSON.parse(stdout);
+    }
+    assert.deepEqual(await readInFreshProcess(), first);
+
+    // Substitute another valid move list while retaining the first revision's stored digest.
+    const changed = await database((client) =>
+      client.query(
+        `UPDATE lattice.documents SET body=jsonb_set(body, '{draft,moves}', $3::jsonb)
+       WHERE run_id=$1 AND kind='layout-review' AND record_key=$2`,
+        [runId, build.buildId + '/revision-1', JSON.stringify(updated.moves)],
+      ),
+    );
+    assert.equal(changed.rowCount, 1);
+    await assert.rejects(readInFreshProcess(), /Draft receipt does not match/);
+    await activateReviewedBuild(
+      writer,
+      { ...build, buildId: 'build-2', commit: 'b'.repeat(40) },
+      inventory,
+    );
+    await assert.rejects(readInFreshProcess(), /reviewed build or enrolled target has changed/);
   },
 );
