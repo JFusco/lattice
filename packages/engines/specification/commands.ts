@@ -29,6 +29,6 @@ export async function specCommands([action, run, path]: string[]) {
     console.log(JSON.stringify(await importVocabulary(run, path)));
   else
     throw new Error(
-      'Usage: lattice spec context <run> | check <run> <file> | import-vocabulary <run> <authorized-checkout>',
+      'Usage: lattice spec context|catalog <run> | map <run> <term> | show <run> <module> | accessibility <run> <contract> | check <run> <file> | import-vocabulary <run> <authorized-checkout>',
     );
 }

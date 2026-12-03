@@ -5,8 +5,9 @@ import { resolveContract } from 'accessibility-standards';
 import { authorities } from './authority.ts';
 import { privateVocabulary } from './vocabulary.ts';
 import type { Inventory } from './index.ts';
-const require = createRequire(import.meta.url);
 import { normalizeName as normalize, lookupName, assessRendering, namingCatalog } from './catalog.ts';
+
+const require = createRequire(import.meta.url);
 type Pattern = {
   name: string;
   slug: string;
@@ -24,9 +25,9 @@ export async function mapComponent(run: string, term: string, inventory?: Invent
   const privateNaming = await privateVocabulary(run);
   const match = lookupName(term);
   const known = match.definitions.length || match.aliases.length;
-  const acceptedNames = new Set(
-    (patterns.length ? patterns.map((p) => p.name) : known ? match.families : [term]).map(normalize),
-  );
+  const names = [...match.families, ...patterns.map((pattern) => pattern.name)];
+  if (!known && !names.length) names.push(term);
+  const acceptedNames = new Set(names.map(normalize));
   const candidates = inventory?.renderings?.filter((r) => acceptedNames.has(normalize(r.component))) ?? [];
   return {
     term,

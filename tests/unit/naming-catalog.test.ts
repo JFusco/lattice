@@ -12,6 +12,14 @@ test('AC-NAME-1 finds a native family through a shared alias and preserves owner
   expect((await mapComponent('catalog-check', 'Globals', inventory)).candidates).toEqual([]);
   expect((await mapComponent('catalog-check', 'S-Curve')).catalogMatch.aliases.some((row) => row.mode === 'conditional')).toBe(true);
 });
+test('AC-NAME-3 shows both native options when a design alias also names an editorial family', async () => {
+  const renderings = ['Alert', 'ContentCallout'].map((component) => ({
+    component, id: component, templateIds: [], slots: ['main'],
+  }));
+  const match = await mapComponent('catalog-check', 'Callout', { templates: [], renderings });
+  expect(match.candidates.map((item) => item.component)).toEqual(['Alert', 'ContentCallout']);
+  expect(match.catalogMatch.families).toContain('Content callout');
+});
 test('AC-NAME-2 distinguishes a rendering name from evidence of its required behavior', async () => {
   const rendering = { component: 'LocationFinder', id: 'branches', templateIds: [], slots: ['main'] };
   const inspect = async (capabilities?: string[]) => (await mapComponent('catalog-check', 'Store locator', {

@@ -71,7 +71,7 @@ try {
           'lattice starter create|attach         Generate a private starter or add the layout story',
           'lattice target providers|connect|test  Enroll and inspect a CMS',
           'lattice artifact import|list|export-original  Preserve and retrieve source evidence',
-          'lattice spec context|show|map|check    Inspect requirements, evidence and component mappings',
+          'lattice spec context|catalog|show|map|check  Inspect requirements, names and component mappings',
           'lattice skills sync                   Install the pinned Next.js and Vercel guidance',
           'lattice run --help                    Coordinate workers and deliver reviewed builds',
           'lattice run telemetry ID              Inspect worker events',
