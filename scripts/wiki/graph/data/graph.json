@@ -86,8 +86,15 @@
       "label": "Field guidance in Storybook",
       "type": "journal",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 418,
+      "githubRefs": [
+        {
+          "repository": "jfusco/lattice",
+          "kind": "issue",
+          "number": 13,
+          "url": "https://github.com/jfusco/lattice/issues/13"
+        }
+      ],
+      "bytes": 527,
       "degree": 1,
       "x": -0.382683,
       "y": 0.92388,
