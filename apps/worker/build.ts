@@ -124,6 +124,31 @@ export async function reviewAndBuild(run: Run, state: State, module: Run['module
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     git(starter.repo, ['worktree', 'add', '--detach', directory, state.candidate!]);
   }
+  const environment = {
+    PATH: process.env.PATH,
+    HOME: process.env.HOME,
+    TMPDIR: process.env.TMPDIR,
+    CI: 'true',
+  };
+  const pnpm = async (args: string[], expectedHead: string) => {
+    try {
+      await promisify(execFile)('pnpm', args, {
+        cwd: directory,
+        timeout: 600_000,
+        maxBuffer: 8 * 1024 * 1024,
+        env: environment,
+      });
+    } catch {
+      throw new Error('Reviewed starter check failed: pnpm ' + args.slice(0, 4).join(' '));
+    }
+    if (
+      git(directory, ['rev-parse', 'HEAD']).trim() !== expectedHead ||
+      git(directory, ['status', '--porcelain', '--untracked-files=no']).trim()
+    )
+      throw new Error('Build or checks changed reviewed sources');
+  };
+  const reviewBase = git(directory, ['rev-parse', 'HEAD']).trim();
+  await pnpm(['install', '--frozen-lockfile'], reviewBase);
   const { reviewCandidate } = await import('../../packages/adapters/review/index.ts');
   const review = await reviewCandidate({
     project: directory,
@@ -141,36 +166,12 @@ export async function reviewAndBuild(run: Run, state: State, module: Run['module
     git(directory, ['status', '--porcelain', '--untracked-files=no']).trim()
   )
     throw new Error('Reviewed checkout does not match verified delivery head');
-  const environment = {
-    PATH: process.env.PATH,
-    HOME: process.env.HOME,
-    TMPDIR: process.env.TMPDIR,
-    CI: 'true',
-  };
-  const pnpm = async (args: string[]) => {
-    try {
-      await promisify(execFile)('pnpm', args, {
-        cwd: directory,
-        timeout: 600_000,
-        maxBuffer: 8 * 1024 * 1024,
-        env: environment,
-      });
-    } catch {
-      throw new Error('Reviewed starter check failed: pnpm ' + args.slice(0, 4).join(' '));
-    }
-    if (
-      git(directory, ['rev-parse', 'HEAD']).trim() !== review.head ||
-      git(directory, ['status', '--porcelain', '--untracked-files=no']).trim()
-    )
-      throw new Error('Build or checks changed reviewed sources');
-  };
-  await pnpm(['install', '--frozen-lockfile']);
   let unitCheck;
   if (module.tests?.length) {
     const resultsDirectory = await mkdtemp(join(tmpdir(), 'lattice-vitest-'));
     try {
       const json = join(resultsDirectory, 'results.json');
-      await pnpm(['exec', 'vitest', 'run', '--reporter=json', '--outputFile=' + json, ...module.tests]);
+      await pnpm(['exec', 'vitest', 'run', '--reporter=json', '--outputFile=' + json, ...module.tests], review.head);
       const report = JSON.parse(await readFile(json, 'utf8'));
       if (!report.numPassedTests)
         throw new Error('No passing test cases were executed on the reviewed candidate');
@@ -192,8 +193,8 @@ export async function reviewAndBuild(run: Run, state: State, module: Run['module
       await rm(resultsDirectory, { recursive: true, force: true });
     }
   }
-  await pnpm(['run', 'build']);
-  await pnpm(['run', 'build-storybook']);
+  await pnpm(['run', 'build'], review.head);
+  await pnpm(['run', 'build-storybook'], review.head);
   const storybookDir = await realpath(join(directory, 'storybook-static'));
   const applicationDir = await realpath(join(directory, '.next'));
   const buildId = digest([
