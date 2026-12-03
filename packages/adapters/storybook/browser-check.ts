@@ -66,7 +66,8 @@ test('the built catalog renders reviewed exports and rejects broken binding and 
   await symlink(resolve(import.meta.dirname, 'node_modules'), join(dir, 'node_modules'), 'dir');
   await mkdir(join(dir, '.storybook'));
   await writeFile(join(dir, 'package.json'), '{"name":"lattice-catalog-fixture","private":true,"type":"module"}');
-  await writeFile(join(dir, '.storybook/preview.ts'), 'export default {};');
+  await writeFile(join(dir, '.storybook/preview.ts'), `
+export default { parameters: { options: { fixtureMode: 'starter-option' } } };`);
   await writeFile(join(dir, '.storybook/main.ts'), `
 export default {
   framework: '@storybook/react-vite',
@@ -76,7 +77,9 @@ export default {
   await writeFile(join(dir, 'stories.tsx'), `
 import React from 'react';
 export default { tags: ['autodocs', 'fixture-meta'] };
-export function HTMLBlock({ label }) { return <p data-fixture>Function rendered {label}</p>; }
+export function HTMLBlock({ label }, { parameters }) {
+  return <p data-fixture-mode={parameters.options.fixtureMode}>Function rendered {label}</p>;
+}
 HTMLBlock.args = { label: 'with fixture args' };
 HTMLBlock.storyName = 'Committed display name';
 HTMLBlock.tags = ['fixture-story'];
@@ -159,7 +162,9 @@ export const cms = {
       page.setDefaultTimeout(7_000);
       for (const story of [shellCheck.story, 'modules-intro--preview']) {
         await page.goto(origin + '/iframe.html?viewMode=story&id=' + story);
-        await page.getByText('Function rendered with fixture args', { exact: true }).waitFor();
+        const fixture = page.getByText('Function rendered with fixture args', { exact: true });
+        await fixture.waitFor();
+        assert.equal(await fixture.getAttribute('data-fixture-mode'), 'starter-option');
       }
       await page.goto(origin + '/?path=/story/templates-welcome--html-block');
       const groups = page.locator('.sidebar-subheading:visible');
