@@ -2,12 +2,12 @@
   "version": 1,
   "wikiRoot": "wiki",
   "counts": {
-    "nodes": 18,
-    "edges": 40,
+    "nodes": 24,
+    "edges": 57,
     "byType": {
       "index": 3,
-      "journal": 8,
-      "plan": 4,
+      "journal": 11,
+      "plan": 7,
       "topic": 3
     }
   },
@@ -39,8 +39,8 @@
       ],
       "bytes": 723,
       "degree": 7,
-      "x": 0.766044,
-      "y": 0.642788,
+      "x": 0.866025,
+      "y": 0.5,
       "size": 8
     },
     {
@@ -58,8 +58,8 @@
       ],
       "bytes": 2018,
       "degree": 4,
-      "x": 0.5,
-      "y": 0.866025,
+      "x": 0.707107,
+      "y": 0.707107,
       "size": 8
     },
     {
@@ -77,8 +77,8 @@
       ],
       "bytes": 951,
       "degree": 3,
-      "x": 0.173648,
-      "y": 0.984808,
+      "x": 0.5,
+      "y": 0.866025,
       "size": 8
     },
     {
@@ -102,8 +102,8 @@
       ],
       "bytes": 1667,
       "degree": 4,
-      "x": -0.173648,
-      "y": 0.984808,
+      "x": 0.258819,
+      "y": 0.965926,
       "size": 8
     },
     {
@@ -114,8 +114,8 @@
       "githubRefs": [],
       "bytes": 418,
       "degree": 1,
-      "x": -0.5,
-      "y": 0.866025,
+      "x": 0,
+      "y": 1,
       "size": 8
     },
     {
@@ -126,8 +126,8 @@
       "githubRefs": [],
       "bytes": 743,
       "degree": 1,
-      "x": -0.766044,
-      "y": 0.642788,
+      "x": -0.258819,
+      "y": 0.965926,
       "size": 8
     },
     {
@@ -138,8 +138,46 @@
       "githubRefs": [],
       "bytes": 612,
       "degree": 1,
-      "x": -0.939693,
-      "y": 0.34202,
+      "x": -0.5,
+      "y": 0.866025,
+      "size": 8
+    },
+    {
+      "id": "wiki/journal/2026-12-03-module-document-stories.md",
+      "label": "Module specifications and acceptance criteria in Storybook",
+      "type": "journal",
+      "aliases": [],
+      "githubRefs": [
+        {
+          "repository": "jfusco/lattice",
+          "kind": "issue",
+          "number": 25,
+          "url": "https://github.com/jfusco/lattice/issues/25"
+        }
+      ],
+      "bytes": 816,
+      "degree": 4,
+      "x": -0.707107,
+      "y": 0.707107,
+      "size": 8
+    },
+    {
+      "id": "wiki/journal/2026-12-03-module-storybook-catalog.md",
+      "label": "Per-module Storybook documentation and visual checks",
+      "type": "journal",
+      "aliases": [],
+      "githubRefs": [
+        {
+          "repository": "jfusco/lattice",
+          "kind": "issue",
+          "number": 25,
+          "url": "https://github.com/jfusco/lattice/issues/25"
+        }
+      ],
+      "bytes": 1862,
+      "degree": 3,
+      "x": -0.866025,
+      "y": 0.5,
       "size": 8
     },
     {
@@ -150,6 +188,25 @@
       "githubRefs": [],
       "bytes": 408,
       "degree": 1,
+      "x": -0.965926,
+      "y": 0.258819,
+      "size": 8
+    },
+    {
+      "id": "wiki/journal/2026-12-03-spec-authoring-consultations.md",
+      "label": "Functional spec writing and question routing",
+      "type": "journal",
+      "aliases": [],
+      "githubRefs": [
+        {
+          "repository": "jfusco/lattice",
+          "kind": "issue",
+          "number": 25,
+          "url": "https://github.com/jfusco/lattice/issues/25"
+        }
+      ],
+      "bytes": 899,
+      "degree": 4,
       "x": -1,
       "y": 0,
       "size": 8
@@ -162,8 +219,8 @@
       "githubRefs": [],
       "bytes": 3394,
       "degree": 2,
-      "x": 0.939693,
-      "y": 0.34202,
+      "x": 0.965926,
+      "y": 0.258819,
       "size": 12
     },
     {
@@ -174,8 +231,8 @@
       "githubRefs": [],
       "bytes": 743,
       "degree": 5,
-      "x": -0.939693,
-      "y": -0.34202,
+      "x": -0.965926,
+      "y": -0.258819,
       "size": 8
     },
     {
@@ -186,8 +243,8 @@
       "githubRefs": [],
       "bytes": 594,
       "degree": 3,
-      "x": -0.766044,
-      "y": -0.642788,
+      "x": -0.866025,
+      "y": -0.5,
       "size": 8
     },
     {
@@ -198,8 +255,8 @@
       "githubRefs": [],
       "bytes": 951,
       "degree": 4,
-      "x": -0.5,
-      "y": -0.866025,
+      "x": -0.707107,
+      "y": -0.707107,
       "size": 8
     },
     {
@@ -217,8 +274,51 @@
       ],
       "bytes": 1088,
       "degree": 3,
-      "x": -0.173648,
-      "y": -0.984808,
+      "x": -0.5,
+      "y": -0.866025,
+      "size": 8
+    },
+    {
+      "id": "wiki/plans/2026-12-03-generate-a-storybook-catalog-with-module-documentation-and-design-checks-e1b12ae374.md",
+      "label": "Generate a Storybook catalog with module documentation and design checks",
+      "type": "plan",
+      "aliases": [],
+      "githubRefs": [
+        {
+          "repository": "jfusco/lattice",
+          "kind": "issue",
+          "number": 25,
+          "url": "https://github.com/jfusco/lattice/issues/25"
+        }
+      ],
+      "bytes": 1124,
+      "degree": 3,
+      "x": -0.258819,
+      "y": -0.965926,
+      "size": 8
+    },
+    {
+      "id": "wiki/plans/2026-12-03-ground-module-specs-and-acceptance-criteria-in-source-evidence-b226092bce.md",
+      "label": "Ground module specs and acceptance criteria in source evidence",
+      "type": "plan",
+      "aliases": [],
+      "githubRefs": [],
+      "bytes": 703,
+      "degree": 3,
+      "x": 0,
+      "y": -1,
+      "size": 8
+    },
+    {
+      "id": "wiki/plans/2026-12-03-render-reviewed-module-specifications-and-acceptance-criteria-as-dedicat-57403fda6a.md",
+      "label": "Render reviewed module specifications and acceptance criteria as dedicated stories",
+      "type": "plan",
+      "aliases": [],
+      "githubRefs": [],
+      "bytes": 847,
+      "degree": 3,
+      "x": 0.258819,
+      "y": -0.965926,
       "size": 8
     },
     {
@@ -232,12 +332,18 @@
           "kind": "issue",
           "number": 15,
           "url": "https://github.com/jfusco/lattice/issues/15"
+        },
+        {
+          "repository": "jfusco/lattice",
+          "kind": "issue",
+          "number": 25,
+          "url": "https://github.com/jfusco/lattice/issues/25"
         }
       ],
-      "bytes": 1986,
-      "degree": 6,
-      "x": 0.173648,
-      "y": -0.984808,
+      "bytes": 3173,
+      "degree": 9,
+      "x": 0.5,
+      "y": -0.866025,
       "size": 12
     },
     {
@@ -247,9 +353,9 @@
       "aliases": [],
       "githubRefs": [],
       "bytes": 3814,
-      "degree": 9,
-      "x": 0.5,
-      "y": -0.866025,
+      "degree": 10,
+      "x": 0.707107,
+      "y": -0.707107,
       "size": 8
     },
     {
@@ -258,10 +364,10 @@
       "type": "topic",
       "aliases": [],
       "githubRefs": [],
-      "bytes": 5345,
-      "degree": 9,
-      "x": 0.766044,
-      "y": -0.642788,
+      "bytes": 6075,
+      "degree": 13,
+      "x": 0.866025,
+      "y": -0.5,
       "size": 8
     },
     {
@@ -270,14 +376,42 @@
       "type": "topic",
       "aliases": [],
       "githubRefs": [],
-      "bytes": 10483,
-      "degree": 15,
-      "x": 0.939693,
-      "y": -0.34202,
+      "bytes": 11857,
+      "degree": 21,
+      "x": 0.965926,
+      "y": -0.258819,
       "size": 8
     }
   ],
   "edges": [
+    {
+      "id": "04cfaef98af9b925",
+      "source": "wiki/journal/2026-12-03-spec-authoring-consultations.md",
+      "target": "wiki/topics/artifacts-and-questions.md",
+      "type": "topic",
+      "relation": "topic"
+    },
+    {
+      "id": "0913d56c0b1c3ab2",
+      "source": "wiki/journal/2026-12-03-spec-authoring-consultations.md",
+      "target": "wiki/topics/artifacts-and-questions.md",
+      "type": "link",
+      "relation": "link"
+    },
+    {
+      "id": "0b2639b9ae75566d",
+      "source": "wiki/journal/2026-12-03-module-storybook-catalog.md",
+      "target": "wiki/topics/module-delivery.md",
+      "type": "link",
+      "relation": "link"
+    },
+    {
+      "id": "1018b2ce27730a03",
+      "source": "wiki/plans/2026-12-03-ground-module-specs-and-acceptance-criteria-in-source-evidence-b226092bce.md",
+      "target": "wiki/topics/artifacts-and-questions.md",
+      "type": "topic",
+      "relation": "topic"
+    },
     {
       "id": "1169d28cff4f0bbf",
       "source": "wiki/plans/2026-11-30-initialize-the-lattice-wiki-and-record-the-builder-design-9f6a903b65.md",
@@ -305,6 +439,20 @@
       "target": "wiki/plans/2026-12-02-implement-the-reusable-site-builder-runtime-0c221bada7.md",
       "type": "plan",
       "relation": "plan"
+    },
+    {
+      "id": "259ff5eeb995a547",
+      "source": "wiki/journal/2026-12-03-module-document-stories.md",
+      "target": "wiki/topics/module-delivery.md",
+      "type": "topic",
+      "relation": "topic"
+    },
+    {
+      "id": "2a2c57c8e688abe5",
+      "source": "wiki/plans/INDEX.md",
+      "target": "wiki/plans/2026-12-03-ground-module-specs-and-acceptance-criteria-in-source-evidence-b226092bce.md",
+      "type": "link",
+      "relation": "link"
     },
     {
       "id": "303cc1d18465d4a5",
@@ -356,8 +504,22 @@
       "relation": "topic"
     },
     {
+      "id": "4acc4574c68088f9",
+      "source": "wiki/plans/INDEX.md",
+      "target": "wiki/plans/2026-12-03-generate-a-storybook-catalog-with-module-documentation-and-design-checks-e1b12ae374.md",
+      "type": "link",
+      "relation": "link"
+    },
+    {
       "id": "527064c4b283dc6a",
       "source": "wiki/plans/2026-11-30-initialize-the-lattice-wiki-and-record-the-builder-design-9f6a903b65.md",
+      "target": "wiki/topics/module-delivery.md",
+      "type": "topic",
+      "relation": "topic"
+    },
+    {
+      "id": "5761816a38b620e5",
+      "source": "wiki/plans/2026-12-03-generate-a-storybook-catalog-with-module-documentation-and-design-checks-e1b12ae374.md",
       "target": "wiki/topics/module-delivery.md",
       "type": "topic",
       "relation": "topic"
@@ -391,6 +553,13 @@
       "relation": "link"
     },
     {
+      "id": "5f787233424c75e4",
+      "source": "wiki/journal/2026-12-03-spec-authoring-consultations.md",
+      "target": "wiki/topics/agent-routing.md",
+      "type": "topic",
+      "relation": "topic"
+    },
+    {
       "id": "6054eb89bc06ebe2",
       "source": "wiki/INDEX.md",
       "target": "wiki/plans/INDEX.md",
@@ -403,6 +572,13 @@
       "target": "wiki/topics/module-delivery.md",
       "type": "topic",
       "relation": "topic"
+    },
+    {
+      "id": "6c25dc3c2ea15d38",
+      "source": "wiki/journal/2026-12-03-module-document-stories.md",
+      "target": "wiki/plans/2026-12-03-render-reviewed-module-specifications-and-acceptance-criteria-as-dedicat-57403fda6a.md",
+      "type": "plan",
+      "relation": "plan"
     },
     {
       "id": "72706ff26c4c0e55",
@@ -503,9 +679,23 @@
       "relation": "topic"
     },
     {
+      "id": "d4a21a82584999cd",
+      "source": "wiki/journal/2026-12-03-module-storybook-catalog.md",
+      "target": "wiki/plans/2026-12-03-generate-a-storybook-catalog-with-module-documentation-and-design-checks-e1b12ae374.md",
+      "type": "plan",
+      "relation": "plan"
+    },
+    {
       "id": "d88a5047be9e1e5f",
       "source": "wiki/topics/module-delivery.md",
       "target": "wiki/topics/artifacts-and-questions.md",
+      "type": "link",
+      "relation": "link"
+    },
+    {
+      "id": "de8171e188f802bb",
+      "source": "wiki/plans/INDEX.md",
+      "target": "wiki/plans/2026-12-03-render-reviewed-module-specifications-and-acceptance-criteria-as-dedicat-57403fda6a.md",
       "type": "link",
       "relation": "link"
     },
@@ -517,9 +707,30 @@
       "relation": "topic"
     },
     {
+      "id": "e237da907aa658ba",
+      "source": "wiki/plans/2026-12-03-render-reviewed-module-specifications-and-acceptance-criteria-as-dedicat-57403fda6a.md",
+      "target": "wiki/topics/module-delivery.md",
+      "type": "topic",
+      "relation": "topic"
+    },
+    {
       "id": "e56d58329e2a8982",
       "source": "wiki/MECHANICS.md",
       "target": "wiki/plans/INDEX.md",
+      "type": "link",
+      "relation": "link"
+    },
+    {
+      "id": "e653b1c40fe7ccc7",
+      "source": "wiki/journal/2026-12-03-module-document-stories.md",
+      "target": "wiki/topics/artifacts-and-questions.md",
+      "type": "topic",
+      "relation": "topic"
+    },
+    {
+      "id": "e732a6a74dc0f0ca",
+      "source": "wiki/journal/2026-12-03-module-document-stories.md",
+      "target": "wiki/topics/module-delivery.md",
       "type": "link",
       "relation": "link"
     },
@@ -536,6 +747,13 @@
       "target": "wiki/topics/module-delivery.md",
       "type": "topic",
       "relation": "topic"
+    },
+    {
+      "id": "f349b23fabea401a",
+      "source": "wiki/journal/2026-12-03-spec-authoring-consultations.md",
+      "target": "wiki/plans/2026-12-03-ground-module-specs-and-acceptance-criteria-in-source-evidence-b226092bce.md",
+      "type": "plan",
+      "relation": "plan"
     },
     {
       "id": "f75c541551e27dcd",
@@ -557,6 +775,13 @@
       "target": "wiki/plans/2026-12-03-bound-implementation-assignments-by-file-ownership-9d2eab70fb.md",
       "type": "plan",
       "relation": "plan"
+    },
+    {
+      "id": "fcb7cae433a319bc",
+      "source": "wiki/journal/2026-12-03-module-storybook-catalog.md",
+      "target": "wiki/topics/module-delivery.md",
+      "type": "topic",
+      "relation": "topic"
     }
   ]
 }

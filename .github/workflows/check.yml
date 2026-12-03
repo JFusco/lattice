@@ -37,6 +37,6 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           node scripts/publication.mjs "$BASE" "$HEAD"
-      - run: pnpm check
       - run: pnpm --filter @lattice/storybook exec playwright install --with-deps chromium
+      - run: pnpm check
       - run: pnpm --filter @lattice/storybook test:browser

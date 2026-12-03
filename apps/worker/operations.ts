@@ -37,7 +37,7 @@ async function operate(
   const approval = await (await import('./approval.ts')).approvedScope(run);
   const build = await reviewedBuild(run);
   if (!build || build.runId !== run.id || build.target !== target.name)
-    throw new Error('A reviewed build for the enrolled target is required');
+    throw new Error('A build with a completed Claude review and passing Figma and browser checks is required');
   const registry = await import('../../packages/adapters/cms/registry.ts');
   if (action === 'register') {
     if (!run.registration) throw new Error('No exact module registration is enrolled for this run');
@@ -56,6 +56,11 @@ async function operate(
     await writeFile(temp, JSON.stringify(result), { mode: 0o600 });
     await rename(temp, file);
     return result;
+  }
+  if (build.previewChecks) {
+    const { storybookFingerprint } = await import('../../packages/adapters/storybook/preview-artifact.ts');
+    if (await storybookFingerprint(build.storybookDir) !== build.previewChecks.storybookFingerprint)
+      throw new Error('Storybook assets differ from the verified preview');
   }
   const inventory = await registry.preparePage(run.id, target.name);
   await storeDocument(id, 'reviewed-layout-base', build.buildId, inventory);

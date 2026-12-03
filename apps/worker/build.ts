@@ -15,7 +15,10 @@ import {
   acceptReviewedHead,
 } from '../../packages/adapters/agents/candidate.ts';
 import { readDocument, storeDocument } from '../../packages/orchestration/documents.ts';
-import { writeImmutable } from '../../packages/orchestration/run.ts';
+import { requirePreviewInputs, writeImmutable } from '../../packages/orchestration/run.ts';
+import { assignedFigmaEvidence, assignedSpecificationEvidence, hasPreviewChecks, resolveDesignEvidence } from './preview-checks.ts';
+import type { PreviewChecks } from './preview-checks.ts';
+import type { ClaudeReview } from '../../packages/adapters/review/index.ts';
 import type { Run, State } from '../../packages/orchestration/run.ts';
 
 function git(repo: string, args: string[]) {
@@ -99,8 +102,9 @@ export type ReviewedBuild = {
   applicationDir: string;
   helperRun: string;
   candidate: string;
+  previewChecks?: PreviewChecks;
 };
-export async function reviewedBuild(run: Run): Promise<ReviewedBuild | null> {
+async function readBuild(run: Run): Promise<ReviewedBuild | null> {
   try {
     const module = run.modules.find((m) => m.implementation);
     const { activeRevision } = await import('../../packages/orchestration/revisions.ts');
@@ -113,6 +117,16 @@ export async function reviewedBuild(run: Run): Promise<ReviewedBuild | null> {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
     throw error;
   }
+}
+export async function reviewedBuild(run: Run) {
+  const build = await readBuild(run);
+  return build && (run.mode === 'synthetic' || hasPreviewChecks(build)) ? build : null;
+}
+
+function assertReviewedCheckout(directory: string, head: string) {
+  if (git(directory, ['rev-parse', 'HEAD']).trim() !== head ||
+    git(directory, ['status', '--porcelain', '--untracked-files=no']).trim())
+    throw new Error('Build or checks changed reviewed sources');
 }
 async function pnpm(directory: string, args: string[], expectedHead: string) {
   const environment = {
@@ -131,21 +145,19 @@ async function pnpm(directory: string, args: string[], expectedHead: string) {
   } catch {
     throw new Error('Reviewed starter check failed: pnpm ' + args.slice(0, 4).join(' '));
   }
-  if (
-    git(directory, ['rev-parse', 'HEAD']).trim() !== expectedHead ||
-    git(directory, ['status', '--porcelain', '--untracked-files=no']).trim()
-  )
-    throw new Error('Build or checks changed reviewed sources');
+  assertReviewedCheckout(directory, expectedHead);
 }
 
 async function existingCandidateBuild(run: Run, state: State) {
-  const existing = await reviewedBuild(run);
+  const existing = await readBuild(run);
+  if (existing && run.mode === 'agents' && !hasPreviewChecks(existing))
+    throw new Error('This build predates the required preview checks. Enroll and run a checked build with its catalog and browser tests.');
   if (existing && existing.candidate !== state.candidate)
     throw new Error('A different candidate supplied the enrolled build');
   return existing;
 }
 
-type CandidateReview = { helperRun: string; head: string };
+type CandidateReview = { helperRun: string; head: string; claude?: ClaudeReview };
 
 export async function reviewStarter(
   run: Run,
@@ -153,7 +165,8 @@ export async function reviewStarter(
   module: Run['modules'][number],
 ): Promise<CandidateReview> {
   const existing = await existingCandidateBuild(run, state);
-  if (existing) return { helperRun: existing.helperRun, head: existing.commit };
+  if (existing) return { helperRun: existing.helperRun, head: existing.commit, claude: existing.previewChecks?.claude };
+  if (run.mode === 'agents') requirePreviewInputs(module);
   const starter = run.starter!;
   const directory = join(runDirectory(run.id), 'review-' + state.candidate!);
   try {
@@ -166,6 +179,13 @@ export async function reviewStarter(
   const reviewBase = git(directory, ['rev-parse', 'HEAD']).trim();
   await pnpm(directory, ['install', '--frozen-lockfile'], reviewBase);
   const { reviewCandidate } = await import('../../packages/adapters/review/index.ts');
+  let designSources;
+  if (run.mode === 'agents') {
+    const { parseStorybookCatalog } = await import('../../packages/adapters/storybook/catalog.ts');
+    const catalog = parseStorybookCatalog(JSON.parse(git(directory, ['show', reviewBase + ':' + module.storybookCatalog!])));
+    const figma = await assignedFigmaEvidence(run, module, state.order?.inputs ?? []);
+    designSources = resolveDesignEvidence(catalog.designChecks ?? [], figma);
+  }
   return reviewCandidate({
     project: directory,
     base: starter.base,
@@ -173,8 +193,14 @@ export async function reviewStarter(
     requirements: JSON.stringify({
       objective: module.objective,
       output: state.outputs.filter((o) => o.path.endsWith('.spec.json')),
+      preview: run.mode === 'agents' ? {
+        catalog: module.storybookCatalog,
+        required: 'Confirm the catalog’s computed design expectations reflect the Figma evidence and the browser tests exercise the visible acceptance criteria.',
+        browserTests: module.browserTests,
+        sources: designSources,
+      } : undefined,
     }),
-    checks: run.checks ?? [],
+    checks: run.checks?.length ? run.checks : ['pnpm exec tsc --noEmit'],
     runId: run.id,
   });
 }
@@ -191,13 +217,14 @@ export async function buildReviewedStarter(
       throw new Error('Existing build differs from the completed independent review');
     return existing;
   }
+  const gated = run.mode === 'agents';
+  if (gated) {
+    requirePreviewInputs(module);
+    if (!review.claude) throw new Error('A completed Claude review is required before the Storybook build');
+  }
   const starter = run.starter!;
   const directory = join(runDirectory(run.id), 'review-' + state.candidate!);
-  if (
-    git(directory, ['rev-parse', 'HEAD']).trim() !== review.head ||
-    git(directory, ['status', '--porcelain', '--untracked-files=no']).trim()
-  )
-    throw new Error('Reviewed checkout does not match verified delivery head');
+  assertReviewedCheckout(directory, review.head);
   let unitCheck;
   if (module.tests?.length) {
     const resultsDirectory = await mkdtemp(join(tmpdir(), 'lattice-vitest-'));
@@ -232,25 +259,60 @@ export async function buildReviewedStarter(
   await pnpm(directory, ['run', 'build'], review.head);
   const buildStorybook = () => pnpm(directory, ['run', 'build-storybook'], review.head);
   const storyPath = module.implementation?.find((path) => /\.stories\.[cm]?[jt]sx?$/.test(path));
-  if (storyPath) {
+  let catalogBuild;
+  if (storyPath || module.storybookCatalog) {
     const { readSpecification } = await import('../../packages/engines/specification/store.ts');
     const { buildStorybookWithSpecification } = await import('../../packages/adapters/storybook/specification.ts');
     const { revision, body } = await readSpecification(run.id, module.id, state.specification!.revision);
-    await buildStorybookWithSpecification(
+    if (module.storybookCatalog) {
+      const { buildStorybookCatalog } = await import('../../packages/adapters/storybook/catalog.ts');
+      const figma = gated ? await assignedFigmaEvidence(run, module, state.order?.inputs ?? []) : undefined;
+      catalogBuild = await buildStorybookCatalog(directory, {
+        specificationSources: await assignedSpecificationEvidence(run, module, state.order?.inputs ?? []),
+        catalog: JSON.parse(git(directory, ['show', review.head + ':' + module.storybookCatalog])),
+        reviewedPaths: new Set(git(directory, ['ls-tree', '-rz', '--name-only', review.head]).split('\0')),
+        spec: body, revision, specId: 'lattice-specification-' + module.id.toLowerCase().replaceAll('_', '-'),
+        verifyDesignSources: figma ? (checks) => { resolveDesignEvidence(checks, figma); } : undefined,
+      }, (config) => pnpm(directory, ['run', 'build-storybook', '--config-dir', config], review.head));
+    } else await buildStorybookWithSpecification(
       directory,
-      { moduleId: module.id, revision, spec: body, storyPath },
+      { moduleId: module.id, revision, spec: body, storyPath: storyPath! },
       buildStorybook,
     );
   } else {
     await buildStorybook();
   }
-  const storybookDir = await realpath(join(directory, 'storybook-static'));
+  const storybookDir = catalogBuild?.storybookDir ?? await realpath(join(directory, 'storybook-static'));
   const applicationDir = await realpath(join(directory, '.next'));
+  let previewChecks: PreviewChecks | undefined;
+  if (gated) {
+    if (!catalogBuild?.designChecks?.length || !catalogBuild.renderedStories.length || !catalogBuild.storybookFingerprint)
+      throw new Error('The generated catalog is missing Figma or Chromium evidence');
+    const { runBrowserAcceptance } = await import('../../packages/adapters/storybook/acceptance.ts');
+    const browser = await runBrowserAcceptance(directory, storybookDir, module.browserTests!);
+    assertReviewedCheckout(directory, review.head);
+    const { storybookFingerprint } = await import('../../packages/adapters/storybook/preview-artifact.ts');
+    if (await storybookFingerprint(storybookDir) !== catalogBuild.storybookFingerprint)
+      throw new Error('Storybook assets changed during preview verification');
+    const { ingestBrowserChecks } = await import('../../packages/engines/verification/test-evidence.ts');
+    const results = await ingestBrowserChecks(run.id, module.id, state.specification!.revision, review.head, browser.titles);
+    previewChecks = {
+      commit: review.head,
+      claude: review.claude!,
+      specification: state.specification!.revision,
+      storybookFingerprint: catalogBuild.storybookFingerprint,
+      figma: catalogBuild.designChecks,
+      browser: { files: browser.files, passed: browser.passed, results, renderedStories: catalogBuild.renderedStories },
+    };
+    if (!hasPreviewChecks({ commit: review.head, previewChecks }))
+      throw new Error('Storybook preview checks did not pass for the reviewed Git head');
+  }
   const buildId = digest([
     review.head,
     await readFile(join(directory, 'pnpm-lock.yaml'), 'utf8'),
     await readFile(join(applicationDir, 'BUILD_ID'), 'utf8'),
-    await readFile(join(storybookDir, 'index.json'), 'utf8'),
+    catalogBuild?.indexSource ?? await readFile(join(storybookDir, 'index.json'), 'utf8'),
+    ...(previewChecks ? [previewChecks.storybookFingerprint, previewChecks.specification] : []),
   ]);
   acceptReviewedHead(starter.repo, run.id, state.candidate!, review.head, [
     ...module.implementation!,
@@ -266,6 +328,8 @@ export async function buildReviewedStarter(
     helperRun: review.helperRun,
     candidate: state.candidate!,
     unitCheck,
+    ...(previewChecks && { previewChecks }),
+    ...(catalogBuild?.designChecks && { designChecks: catalogBuild.designChecks }),
   };
   const file = state.generation ? 'reviewed-build-' + state.generation + '.json' : 'reviewed-build.json';
   await storeDocument(run.id, 'reviewed-build', file, record);

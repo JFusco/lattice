@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { importArtifact, listArtifacts } from '../../packages/engines/intake/index.ts';
 import { originalBytes } from '../../packages/storage/artifacts.ts';
 import { publishSpecification, readSpecification } from '../../packages/engines/specification/store.ts';
-import { ingestVitest, acceptanceReport } from '../../packages/engines/verification/test-evidence.ts';
+import { ingestBrowserChecks, ingestVitest, acceptanceReport } from '../../packages/engines/verification/test-evidence.ts';
 import { recordEvent, telemetry } from '../../packages/orchestration/telemetry.ts';
 import { database } from '../../packages/storage/database.ts';
 import {
@@ -56,6 +56,7 @@ test(
         {
           id: 'AC-1',
           behavior: 'Show introduction',
+          verification: ['vitest', 'browser'],
           evidence: [{ artifactId: 'brief', revision: artifact.revision, locator: 'line:1' }],
         },
       ],
@@ -67,6 +68,12 @@ test(
       numFailedTests: 0,
       testResults: [{ assertionResults: [{ title: 'AC-1 renders heading', status: 'passed' }] }],
     });
+    await assert.rejects(ingestBrowserChecks(run, 'intro', first.revision, head, ['unrelated browser case']),
+      /Missing executed browser result for AC-1/);
+    assert.deepEqual(await ingestBrowserChecks(run, 'intro', first.revision, head, ['AC-1 shows the heading']),
+      [{ criterionId: 'AC-1', title: 'AC-1 shows the heading' }]);
+    assert.deepEqual((await acceptanceReport(run, head)).map(({ lane, status }) => [lane, status]),
+      [['browser', 'passed'], ['vitest', 'passed']]);
     const event = { id: 'test-1', moduleId: 'intro', phase: 'test', attempt: 1, status: 'passed' };
     await recordEvent(run, event);
     await recordEvent(run, event);

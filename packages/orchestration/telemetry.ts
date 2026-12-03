@@ -1,5 +1,9 @@
 import { database } from '../storage/database.ts';
+import type { Profile } from '../contracts/agents/index.ts';
+
 type Event = {
+  configured?: Profile;
+  effort?: string;
   id: string;
   phase: string;
   moduleId: string;
@@ -11,7 +15,7 @@ type Event = {
   usage?: { inputTokens?: number; outputTokens?: number };
 };
 export async function recordEvent(run: string, input: Event) {
-  const { id, phase, moduleId, attempt, status, durationMs, runner, model, usage } = input;
+  const { id, phase, moduleId, attempt, status, durationMs, runner, model, effort, configured, usage } = input;
   const body = {
     phase,
     moduleId,
@@ -20,6 +24,8 @@ export async function recordEvent(run: string, input: Event) {
     durationMs,
     runner,
     model,
+    effort,
+    configured,
     usage: usage ? { inputTokens: usage.inputTokens, outputTokens: usage.outputTokens } : null,
   };
   await database((client) =>

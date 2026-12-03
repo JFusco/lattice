@@ -2,10 +2,11 @@ import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { once } from 'node:events';
-import { mkdtemp, readFile, rm, stat, symlink } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createServer } from 'node:net';
+import { createServer as createHttpServer } from 'node:http';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { AddressInfo } from 'node:net';
@@ -13,10 +14,223 @@ import { chromium } from 'playwright';
 import { generateSyntheticStarter } from './generate.ts';
 import { createLayoutReviewServer } from './worker.ts';
 import { buildStorybookWithSpecification } from './specification.ts';
+import { buildStorybookCatalog } from './catalog.ts';
+import { checkBuiltStorybookDesign } from './design-check.ts';
+import { runBrowserAcceptance } from './acceptance.ts';
+import type { StorybookDesignCheck } from './design-check.ts';
+import { streamStorybookFile } from './assets.ts';
 import { initialDraft, validateLayout } from '../../engines/composition/index.ts';
 import { inventory as base } from '../../engines/composition/fixtures/field-notes.ts';
 import type { Page } from 'playwright';
 const execute = promisify(execFile);
+
+const designSource = { id: 'fixture', revision: '1', locator: 'sample' };
+
+test('design measurements use the requested viewport, interaction state and motion preference', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'lattice-design-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await writeFile(join(dir, 'iframe.html'), `<!doctype html>
+<style>
+  #target, #static { width: 100px; color: rgb(0, 0, 0); }
+  @media (width: 480px) { #target { width: 120px; } }
+  #target:hover { color: rgb(0, 100, 0); }
+  #target:focus { color: rgb(0, 0, 100); }
+  @media (prefers-reduced-motion: reduce) { #target { width: 140px; } }
+</style>
+<button id="target">Test button</button><div id="static">Static target</div>
+<script>
+  window.__STORYBOOK_ADDONS_CHANNEL__ = {
+    on(event, listener) {
+      if (event === 'storyFinished') queueMicrotask(() => listener({
+        storyId: 'fixture--state', status: 'success'
+      }));
+    }
+  };
+</script>`);
+  const check = { story: 'fixture--state', viewport: { width: 480, height: 320 }, source: designSource, selector: '#target' };
+  const results = await checkBuiltStorybookDesign(dir, [
+    { ...check, state: 'hover', css: { color: 'rgb(0, 100, 0)', width: '120px' } },
+    { ...check, state: 'focus', css: { color: 'rgb(0, 0, 100)' } },
+    { ...check, reducedMotion: true, css: { width: '140px' } },
+    { ...check, css: { width: '121px' } },
+    { ...check, selector: '#static', state: 'focus', css: { color: 'rgb(0, 0, 0)' } },
+  ]);
+  assert.deepEqual(results.map(({ status }) => status), ['passed', 'passed', 'passed', 'failed', 'failed']);
+  assert.deepEqual(results[3].observed, { width: '120px' });
+  assert.deepEqual(results[4].observed, { color: 'rgb(0, 0, 0)' });
+  assert.match(results[4].error ?? '', /did not enter focus state/);
+});
+
+test('the built catalog renders reviewed exports and rejects broken binding and design stories', { timeout: 120_000 }, async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'lattice-catalog-browser-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await symlink(resolve(import.meta.dirname, 'node_modules'), join(dir, 'node_modules'), 'dir');
+  await mkdir(join(dir, '.storybook'));
+  await writeFile(join(dir, 'package.json'), '{"name":"lattice-catalog-fixture","private":true,"type":"module"}');
+  await writeFile(join(dir, '.storybook/preview.ts'), `
+export default { parameters: { options: { fixtureMode: 'starter-option' } } };`);
+  await writeFile(join(dir, '.storybook/main.ts'), `
+export default {
+  framework: '@storybook/react-vite',
+  docs: { defaultName: 'Reference' },
+  previewHead: (head) => head + '<style>body { --fixture-shell:ready; }</style>',
+};`);
+  await writeFile(join(dir, 'stories.tsx'), `
+import React from 'react';
+export default { tags: ['autodocs', 'fixture-meta'] };
+export function HTMLBlock({ label }, { parameters }) {
+  return <p data-fixture-mode={parameters.options.fixtureMode}>Function rendered {label}</p>;
+}
+HTMLBlock.args = { label: 'with fixture args' };
+HTMLBlock.storyName = 'Committed display name';
+HTMLBlock.tags = ['fixture-story'];
+export const Broken = { render: () => { throw new Error('Fixture failed to render'); } };`);
+  await writeFile(join(dir, 'bindings.ts'), `
+export const cms = {
+  Intro: { placement: 'intro', fields: {
+    Title: {
+      type: 'Text', basis: 'proposed', required: 'Optional',
+      templateId: 'proposed-template', fieldId: 'proposed-field', renderingId: 'proposed-rendering',
+      liveValidator: 'proposed-validator', nativeConfirmation: 'Confirmed',
+    },
+  } },
+};`);
+  const shellCheck: StorybookDesignCheck = {
+    story: 'templates-welcome--html-block', source: designSource, viewport: { width: 800, height: 600 },
+    selector: 'body', css: { '--fixture-shell': 'ready' },
+  };
+  const catalog = {
+    title: 'Welcome page',
+    bindings: { source: 'bindings.ts', models: 'cms' },
+    examples: [
+      { id: 'templates-welcome', title: 'Templates/Welcome page', source: 'stories.tsx', exportName: 'HTMLBlock' },
+      { id: 'components-named', title: 'Components/Named', source: 'stories.tsx', exportName: 'HTMLBlock', name: 'Catalog display name' },
+      { id: 'primitives-text', title: 'Primitives/Text', source: 'stories.tsx', exportName: 'HTMLBlock' },
+      { id: 'styleguide-tokens', title: 'Styleguide/Tokens', source: 'stories.tsx', exportName: 'HTMLBlock' },
+    ],
+    modules: [{
+      id: 'modules-intro', title: 'Introduction', source: 'stories.tsx', exportName: 'HTMLBlock', model: 'Intro',
+      specification: 'intro.spec.json',
+    }],
+    designChecks: [shellCheck],
+  };
+  const citation = { artifactId: 'intro-brief', revision: 'v2', locator: 'paragraph 7' };
+  await writeFile(join(dir, 'intro.spec.json'), JSON.stringify({
+    name: 'Introduction', overview: 'An introductory message.', fields: [], checks: ['Read the introduction.'],
+    mapping: { decision: 'new', component: 'Intro', renderingId: null, reason: 'Initial design.' },
+    sections: [{ id: 'intro', heading: 'Introduction text', group: 'Component elements', behavior: 'Read the introduction.', evidence: [citation] }],
+    requirements: [{ id: 'INTRO-1', sectionId: 'intro', category: 'Rendering and display', behavior: 'Display introduction', verification: ['browser'], evidence: [citation] }],
+  }));
+  const input = {
+    catalog,
+    specificationSources: [{ id: citation.artifactId, revision: citation.revision, locator: citation.locator, label: 'Approved introduction', url: 'https://example.org/brief' }, { id: 'brief', revision: '1', locator: 'line:1' }],
+    reviewedPaths: new Set(['.storybook/main.ts', '.storybook/preview.ts', 'stories.tsx', 'bindings.ts', 'intro.spec.json']),
+    spec: {
+      name: 'Welcome page', overview: 'An assembled welcome page.', fields: [], checks: ['Check the placed introduction and the page layout.'],
+      mapping: { decision: 'new' as const, component: 'Welcome page', renderingId: null, reason: 'Initial design.' },
+      sections: [{ id: 'intro', heading: 'Introduction text', behavior: 'Read the introduction.', evidence: [{ artifactId: 'brief', revision: '1', locator: 'line:1' }] }],
+      requirements: [{ id: 'AC-1', sectionId: 'intro', category: 'Rendering and display' as const, behavior: 'Display introduction', verification: ['browser'], evidence: [{ artifactId: 'brief', revision: '1', locator: 'line:1' }] }],
+    },
+    revision: 'r1', specId: 'lattice-specification-welcome',
+  };
+  async function build(config: string) {
+    try {
+      await execute(join(dir, 'node_modules/.bin/storybook'), ['build', '--disable-telemetry', '--config-dir', config], {
+        cwd: dir, env: { ...process.env, STORYBOOK_DISABLE_TELEMETRY: '1' },
+      });
+    } catch (error) {
+      const { stdout, stderr } = error as { stdout: string; stderr: string };
+      throw new Error('Catalog Storybook build failed\n' + stdout + stderr, { cause: error });
+    }
+    const { entries } = JSON.parse(await readFile(join(dir, 'storybook-static/index.json'), 'utf8'));
+    const example = entries['templates-welcome--html-block'];
+    assert.equal(example.name, 'Committed display name');
+    assert.ok(example.tags.includes('fixture-meta'));
+    assert.ok(example.tags.includes('fixture-story'));
+    assert.equal(entries['components-named--html-block'].name, 'Catalog display name');
+    assert.equal(entries['templates-welcome--reference'].type, 'docs');
+    assert.equal(entries['templates-welcome--reference'].importPath, example.importPath);
+  }
+  const { storybookDir, designChecks } = await buildStorybookCatalog(dir, input, build);
+  assert.deepEqual(designChecks?.map(({ status }) => status), ['passed']);
+
+  const server = createHttpServer(async (req, res) => {
+    try {
+      const path = new URL(req.url!, 'http://127.0.0.1').pathname.slice(1);
+      if (!await streamStorybookFile(storybookDir, path, res)) res.writeHead(404).end();
+    } catch {
+      if (res.headersSent) res.destroy();
+      else res.writeHead(404).end();
+    }
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const origin = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
+  try {
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      page.setDefaultTimeout(7_000);
+      for (const story of [shellCheck.story, 'modules-intro--preview']) {
+        await page.goto(origin + '/iframe.html?viewMode=story&id=' + story);
+        const fixture = page.getByText('Function rendered with fixture args', { exact: true });
+        await fixture.waitFor();
+        assert.equal(await fixture.getAttribute('data-fixture-mode'), 'starter-option');
+      }
+      await page.goto(origin + '/?path=/story/templates-welcome--html-block');
+      const groups = page.locator('.sidebar-subheading:visible');
+      const expectedGroups = ['Styleguide', 'Primitives', 'Components', 'Modules', 'Templates'];
+      await groups.nth(expectedGroups.length - 1).waitFor();
+      assert.deepEqual((await groups.allTextContents()).map((label) => label.trim()), expectedGroups);
+      await page.goto(origin + '/iframe.html?viewMode=story&id=lattice-specification-welcome--specification');
+      await page.getByRole('heading', { name: 'Module Content Types & CMS Bindings' }).waitFor();
+      assert.match(await page.getByRole('link', { name: 'Introduction', exact: true }).getAttribute('href') ?? '', /modules-intro--content-types$/);
+      await page.goto(origin + '/iframe.html?viewMode=story&id=lattice-specification-welcome--acceptance-criteria');
+      await page.getByText('AC-1', { exact: true }).waitFor();
+      assert.equal(await page.getByRole('link', { name: 'Content Types & CMS Bindings', exact: true }).count(), 0);
+      await page.goto(origin + '/iframe.html?viewMode=story&id=modules-intro--specification');
+      await page.getByRole('heading', { name: '1. Introduction text', exact: true }).waitFor();
+      assert.ok(await page.getByRole('heading', { name: 'Overview', exact: true }).isVisible());
+      assert.ok(await page.getByText('paragraph 7', { exact: false }).isVisible());
+      assert.equal(await page.getByRole('link', { name: 'Approved introduction' }).getAttribute('href'), 'https://example.org/brief');
+      assert.equal(await page.getByRole('columnheader').count(), 0);
+      await page.getByRole('link', { name: 'Acceptance Criteria', exact: true }).click();
+      const criteriaFrame = page.frameLocator('#storybook-preview-iframe');
+      await criteriaFrame.getByRole('heading', { name: 'Rendering & Display' }).waitFor();
+      const criterion = criteriaFrame.locator('#criterion-INTRO-1');
+      assert.match(await criterion.innerText(), /\[e2e\].*INTRO-1.*Display introduction/);
+      assert.equal(await criterion.getByRole('link', { name: 'Source 1' }).getAttribute('href'), '#source-1');
+      await page.goto(origin + '/iframe.html?viewMode=story&id=modules-intro--content-types');
+      await page.getByRole('columnheader', { name: 'Live validator', exact: true }).waitFor();
+      const headers = await page.getByRole('columnheader').allTextContents();
+      const validatorColumn = headers.indexOf('Live validator');
+      assert.ok(validatorColumn >= 0);
+      const row = page.getByRole('row', { name: /Title/ });
+      assert.equal(await row.locator('th,td').nth(validatorColumn).innerText(), 'Pending');
+      await row.getByText('Proposed field', { exact: true }).waitFor();
+      assert.ok(await row.getByText('Proposed', { exact: true }).isVisible());
+      assert.ok(await page.getByText('Pending confirmation', { exact: true }).isVisible());
+      assert.doesNotMatch(await page.locator('main').innerText(), /Confirmed|proposed-(template|field|rendering|validator)/);
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((done) => server.close(() => done()));
+  }
+
+  const { designChecks: _checks, ...withoutChecks } = catalog;
+  await assert.rejects(buildStorybookCatalog(dir, {
+    ...input, catalog: { ...withoutChecks, modules: [{ ...catalog.modules[0], model: 'Missing' }] },
+  }, build), /binding story failed: modules-intro--content-types/);
+  const brokenStory = { id: 'components-broken', title: 'Components/Broken', source: 'stories.tsx', exportName: 'Broken' };
+  await assert.rejects(buildStorybookCatalog(dir, {
+    ...input, catalog: { ...withoutChecks, examples: [...catalog.examples, brokenStory] },
+  }, build), /Storybook story failed: components-broken--broken/);
+  const [broken] = await checkBuiltStorybookDesign(storybookDir, [{ ...shellCheck, story: 'components-broken--broken' }]);
+  assert.equal(broken.status, 'failed');
+  assert.match(broken.error ?? '', /Storybook reported/);
+});
 
 test(
   'AC-FIELDNOTE-2 and AC-LAYOUT-1: reviewed specification, production module and immutable layout draft',
@@ -89,13 +303,40 @@ test(
           evidence: [{ artifactId: 'private-source', revision: 'source-revision', locator: 'private-locator' }],
         }],
       },
-    }, () => bin('storybook', ['build', '--disable-telemetry']));
+    }, () => {
+      const evidence = [{ artifactId: 'brief', revision: 'v1', locator: 'paragraph 1' }];
+      return buildStorybookWithSpecification(starter, {
+        moduleId: 'summary', revision: 'r2', storyPath: 'stories/Module.stories.tsx',
+        spec: { name: 'Summary', overview: 'A summary card.', checks: ['Show the summary.'],
+          sections: [{ id: 'summary', heading: 'Summary', behavior: 'Show the summary.', evidence }],
+          fields: [{ name: 'Summary title', fieldId: null, templateId: null, authoring: { source: 'functional-specification', required: true, type: 'Text' } }],
+          requirements: [{ id: 'SUMMARY-1', category: 'Rendering and display', sectionId: 'summary', behavior: 'The summary is visible.', verification: ['browser'], evidence }],
+        },
+      }, () => bin('storybook', ['build', '--disable-telemetry']));
+    });
     await assert.rejects(stat(join(starter, 'stories/lattice-specification-field-notes.stories.tsx')), { code: 'ENOENT' });
     await execute(
       process.execPath,
       ['--test', 'tests/field-note.browser.mjs', 'tests/carousel.browser.mjs'],
       { cwd: starter, env },
     );
+    const acceptanceFile = 'tests/preview.browser.mjs';
+    await writeFile(join(starter, acceptanceFile), `
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+test('check both built previews', async () => {
+  const app = await fetch(process.env.LATTICE_APP_URL);
+  assert.match(await app.text(), /Coastal path/);
+  const book = await fetch(new URL('/index.json', process.env.LATTICE_STORYBOOK_URL));
+  assert.ok(Object.keys((await book.json()).entries).length);
+});`);
+    assert.deepEqual(
+      await runBrowserAcceptance(starter, join(starter, 'storybook-static'), [acceptanceFile]),
+      { files: [acceptanceFile], passed: 1, titles: ['check both built previews'] },
+    );
+    await writeFile(join(starter, acceptanceFile), 'export {};');
+    await assert.rejects(runBrowserAcceptance(starter, join(starter, 'storybook-static'), [acceptanceFile]),
+      /Every enrolled browser file must execute passing tests/);
     const probe = createServer();
     probe.listen(0, '127.0.0.1');
     await once(probe, 'listening');
@@ -223,10 +464,19 @@ test(
     const specificationStory = origin + '/builds/tested-build/iframe.html?id=lattice-specification-field-notes--specification&viewMode=story';
     assert.equal((await fetch(specificationStory)).status, 403);
     const docs = await page.context().newPage();
+    await docs.goto(specificationStory.replace('field-notes--specification', 'summary--content-types'));
+    await docs.getByRole('rowheader', { name: 'Summary title' }).waitFor();
+    await docs.goto(specificationStory.replace('field-notes--specification', 'summary--acceptance-criteria'));
+    await docs.getByText('SUMMARY-1', { exact: true }).waitFor();
+    assert.equal(await docs.getByRole('table').count(), 0);
     await docs.goto(specificationStory);
     await docs.getByRole('heading', { name: 'Field notes specification' }).waitFor();
     assert.ok(await docs.getByRole('heading', { name: 'Functional specification' }).isVisible());
     assert.ok(await docs.getByRole('heading', { name: 'Acceptance criteria' }).isVisible());
+    const functionalSpec = docs.getByRole('region', { name: 'Functional specification' });
+    assert.ok(await functionalSpec.getByText('reuse', { exact: true }).isVisible());
+    assert.match(await functionalSpec.innerText(), /Use the existing disclosure\./);
+    await docs.getByText('Spec revision', { exact: true }).click();
     assert.ok(await docs.getByText('reviewed-spec-revision', { exact: true }).isVisible());
     const field = (name: string) => docs.locator('dl > div').filter({ has: docs.getByText(name, { exact: true }) });
     assert.ok(await field('Heading').getByText('Type pending', { exact: true }).isVisible());

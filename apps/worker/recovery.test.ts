@@ -77,6 +77,12 @@ test(
       await command(['start', '--synthetic', '--id', id]);
       const pending = await wait('feature', (s) => s.status === 'pending' && s.timeouts >= 1);
       assert.equal((await wait('summary', (s) => s.status === 'accepted')).decisions.length, 0);
+      const consultations = pending.executions!.filter(e => e.stage.startsWith('consult-'));
+      assert.deepEqual(consultations.map(e => [e.stage, e.configured.runner, e.configured.effort]), [
+        ['consult-routine', 'codex', 'medium'], ['consult-complex', 'claude-code', 'high'],
+      ]);
+      assert.deepEqual(pending.pending!.questions.map(q => q.id), ['heading']);
+      assert.match(pending.pending!.questions[0].prompt, /brief leaves the heading copy open/);
       const killed = once(first, 'exit');
       first.kill('SIGKILL');
       await killed;
@@ -103,6 +109,9 @@ test(
         /Winter collection/,
       );
       assert.ok(complete.specification?.revision);
+      const accepted = JSON.parse(complete.outputs.find(o => o.path === 'feature.spec.json')!.content);
+      assert.equal(accepted.sections[0].id, accepted.requirements[0].sectionId);
+      assert.equal(accepted.requirements[0].category, 'Rendering and display');
       const revised = await command(['revise', ...args.slice(1)], {
         version: 1,
         origin: 'synthetic-fixture',

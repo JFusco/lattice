@@ -67,7 +67,7 @@ async function relay(run: Run, args: string[], type: 'answer' | 'retry' | 'revis
         (d) => d.assignmentId === values.assignment && d.questionDigest === values['question-digest'],
       );
       if (!decision) throw new Error('Unknown decision in this module revision');
-      const questions = source?.questions ?? decision.questions;
+      const questions = decision.questions ?? source?.questions;
       if (!questions?.length) throw new Error('Original question set is unavailable');
       const answers = checkAnswers(payload, questions);
       if (digest(answers) === digest(decision.answers))
@@ -209,6 +209,8 @@ export async function runCommands(args: string[]) {
     print(await relay(run, rest.slice(1), action));
   else if (action === 'register') print(await operation('register', run.id, run.version));
   else if (action === 'arrange' || action === 'deliver') {
+    if (action === 'arrange' && run.mode === 'agents' && !(await (await import('./build.ts')).reviewedBuild(run)))
+      throw new Error('The Storybook preview requires a completed Claude review and passing Figma and browser checks');
     const { values } = parseArgs({ args: rest.slice(1), options: { heading: { type: 'string' } } });
     print(await operation(action, run.id, run.version, values.heading));
   } else throw new Error('Unknown run command: ' + action);

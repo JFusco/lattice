@@ -27,6 +27,8 @@ Create or extend the starter's local `.storybook/` configuration. Load the produ
 
 Generate required story subjects from the accepted spec. A section overview supplies orientation. Coverage requires a populated story for the required subject, and browser behavior requires an executed assertion. For a directory, the primitive can own the button focus state, the filter group can own keyboard selection, the directory module can own filtering and empty results, and the template can expose alignment problems with adjacent sections. Track visual comparison, browser results, and connected CMS read-back as distinct evidence.
 
+A template with several modules can publish a catalog that puts Preview, Specification, and Content Types & CMS Bindings under each module. The catalog uses the real preview exports and the starter’s typed field models. Module specs excerpt the accepted revision and link to the template’s shared acceptance criteria. The build opens every declared story in Chromium and requires each module’s CMS bindings table to render. Declare design checks with a source locator, viewport and concrete CSS expectations when the build should verify Figma layout or interaction states before acceptance.
+
 ## Arrange a template in Storybook
 
 In the proposed v1, open a story under **Templates** and choose **Arrange layout**. The story shows the actual application modules. Only CMS-managed placement instances that the adapter has verified as movable receive a handle. On SitecoreAI, bind the placement's rendering instance UID, rendering definition and concrete parent placeholder to the target layout revision. The adapter supplies the permitted destination placeholders for that rendering. An unverified placement stays in the preview with no editing controls.
@@ -54,3 +56,7 @@ Acceptance includes a valid body-module move, a CMS-incompatible right column, a
 ## Executable pilot
 
 The generated Next.js app and Storybook share the production module and token files. A synthetic run exercises drag, keyboard and click moves, immutable drafts, exact-revision publication and an independent Chromium read of staging. Server-rendered JSON-LD derives from the same page title and language. The current adapter reports its own connected capabilities.
+
+### Module documentation in the catalog
+
+A catalog module can own a reviewed document with its functional sections and acceptance criteria. The catalog checks the document against the module name and the worker’s enrolled source revisions. Its Specification story presents the overview, template usage, module elements and relevant layout or style options. Acceptance Criteria groups the observable conditions and shows each verification method. The module’s Content Types & CMS Bindings story contains the field table and its native verification status. A structured template specification also has a separate acceptance criteria story and links to its modules’ field stories. Historical catalogs can still project excerpts from their accepted template specification.
