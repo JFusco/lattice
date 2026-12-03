@@ -98,8 +98,15 @@
       "label": "Shared code map",
       "type": "journal",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 612,
+      "githubRefs": [
+        {
+          "repository": "jfusco/lattice",
+          "kind": "issue",
+          "number": 4,
+          "url": "https://github.com/jfusco/lattice/issues/4"
+        }
+      ],
+      "bytes": 719,
       "degree": 1,
       "x": -0.900969,
       "y": 0.433884,
