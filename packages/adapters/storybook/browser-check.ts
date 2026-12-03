@@ -110,17 +110,26 @@ export const cms = {
     ],
     modules: [{
       id: 'modules-intro', title: 'Introduction', source: 'stories.tsx', exportName: 'HTMLBlock', model: 'Intro',
-      criteria: ['AC-1'], checks: [0],
+      specification: 'intro.spec.json',
     }],
     designChecks: [shellCheck],
   };
+  const citation = { artifactId: 'intro-brief', revision: 'v2', locator: 'paragraph 7' };
+  await writeFile(join(dir, 'intro.spec.json'), JSON.stringify({
+    name: 'Introduction', overview: 'An introductory message.', fields: [], checks: ['Read the introduction.'],
+    mapping: { decision: 'new', component: 'Intro', renderingId: null, reason: 'Initial design.' },
+    sections: [{ id: 'intro', heading: 'Introduction text', group: 'Component elements', behavior: 'Read the introduction.', evidence: [citation] }],
+    requirements: [{ id: 'INTRO-1', sectionId: 'intro', category: 'Rendering and display', behavior: 'Display introduction', verification: ['browser'], evidence: [citation] }],
+  }));
   const input = {
     catalog,
-    reviewedPaths: new Set(['.storybook/main.ts', '.storybook/preview.ts', 'stories.tsx', 'bindings.ts']),
+    specificationSources: [{ id: citation.artifactId, revision: citation.revision, locator: citation.locator, label: 'Approved introduction', url: 'https://example.org/brief' }, { id: 'brief', revision: '1', locator: 'line:1' }],
+    reviewedPaths: new Set(['.storybook/main.ts', '.storybook/preview.ts', 'stories.tsx', 'bindings.ts', 'intro.spec.json']),
     spec: {
-      name: 'Welcome page', fields: [], checks: ['Read the introduction.'],
+      name: 'Welcome page', overview: 'An assembled welcome page.', fields: [], checks: ['Check the placed introduction and the page layout.'],
+      mapping: { decision: 'new' as const, component: 'Welcome page', renderingId: null, reason: 'Initial design.' },
       sections: [{ id: 'intro', heading: 'Introduction text', behavior: 'Read the introduction.', evidence: [{ artifactId: 'brief', revision: '1', locator: 'line:1' }] }],
-      requirements: [{ id: 'AC-1', sectionId: 'intro', category: 'Rendering and display' as const, behavior: 'Display introduction', evidence: [{ artifactId: 'brief', revision: '1', locator: 'line:1' }] }],
+      requirements: [{ id: 'AC-1', sectionId: 'intro', category: 'Rendering and display' as const, behavior: 'Display introduction', verification: ['browser'], evidence: [{ artifactId: 'brief', revision: '1', locator: 'line:1' }] }],
     },
     revision: 'r1', specId: 'lattice-specification-welcome',
   };
@@ -173,10 +182,24 @@ export const cms = {
       const expectedGroups = ['Styleguide', 'Primitives', 'Components', 'Modules', 'Templates'];
       await groups.nth(expectedGroups.length - 1).waitFor();
       assert.deepEqual((await groups.allTextContents()).map((label) => label.trim()), expectedGroups);
+      await page.goto(origin + '/iframe.html?viewMode=story&id=lattice-specification-welcome--specification');
+      await page.getByRole('heading', { name: 'Module Content Types & CMS Bindings' }).waitFor();
+      assert.match(await page.getByRole('link', { name: 'Introduction', exact: true }).getAttribute('href') ?? '', /modules-intro--content-types$/);
+      await page.goto(origin + '/iframe.html?viewMode=story&id=lattice-specification-welcome--acceptance-criteria');
+      await page.getByText('AC-1', { exact: true }).waitFor();
+      assert.equal(await page.getByRole('link', { name: 'Content Types & CMS Bindings', exact: true }).count(), 0);
       await page.goto(origin + '/iframe.html?viewMode=story&id=modules-intro--specification');
-      await page.getByRole('heading', { name: 'Introduction text' }).waitFor();
-      await page.getByRole('heading', { name: 'Rendering and display' }).waitFor();
-      assert.equal(await page.locator('#AC-1 dd').first().innerText(), 'Display introduction');
+      await page.getByRole('heading', { name: '1. Introduction text', exact: true }).waitFor();
+      assert.ok(await page.getByRole('heading', { name: 'Overview', exact: true }).isVisible());
+      assert.ok(await page.getByText('paragraph 7', { exact: false }).isVisible());
+      assert.equal(await page.getByRole('link', { name: 'Approved introduction' }).getAttribute('href'), 'https://example.org/brief');
+      assert.equal(await page.getByRole('columnheader').count(), 0);
+      await page.getByRole('link', { name: 'Acceptance Criteria', exact: true }).click();
+      const criteriaFrame = page.frameLocator('#storybook-preview-iframe');
+      await criteriaFrame.getByRole('heading', { name: 'Rendering & Display' }).waitFor();
+      const criterion = criteriaFrame.locator('#criterion-INTRO-1');
+      assert.match(await criterion.innerText(), /\[e2e\].*INTRO-1.*Display introduction/);
+      assert.equal(await criterion.getByRole('link', { name: 'Source 1' }).getAttribute('href'), '#source-1');
       await page.goto(origin + '/iframe.html?viewMode=story&id=modules-intro--content-types');
       await page.getByRole('columnheader', { name: 'Live validator', exact: true }).waitFor();
       const headers = await page.getByRole('columnheader').allTextContents();
@@ -280,7 +303,17 @@ test(
           evidence: [{ artifactId: 'private-source', revision: 'source-revision', locator: 'private-locator' }],
         }],
       },
-    }, () => bin('storybook', ['build', '--disable-telemetry']));
+    }, () => {
+      const evidence = [{ artifactId: 'brief', revision: 'v1', locator: 'paragraph 1' }];
+      return buildStorybookWithSpecification(starter, {
+        moduleId: 'summary', revision: 'r2', storyPath: 'stories/Module.stories.tsx',
+        spec: { name: 'Summary', overview: 'A summary card.', checks: ['Show the summary.'],
+          sections: [{ id: 'summary', heading: 'Summary', behavior: 'Show the summary.', evidence }],
+          fields: [{ name: 'Summary title', fieldId: null, templateId: null, authoring: { source: 'functional-specification', required: true, type: 'Text' } }],
+          requirements: [{ id: 'SUMMARY-1', category: 'Rendering and display', sectionId: 'summary', behavior: 'The summary is visible.', verification: ['browser'], evidence }],
+        },
+      }, () => bin('storybook', ['build', '--disable-telemetry']));
+    });
     await assert.rejects(stat(join(starter, 'stories/lattice-specification-field-notes.stories.tsx')), { code: 'ENOENT' });
     await execute(
       process.execPath,
@@ -431,6 +464,11 @@ test('check both built previews', async () => {
     const specificationStory = origin + '/builds/tested-build/iframe.html?id=lattice-specification-field-notes--specification&viewMode=story';
     assert.equal((await fetch(specificationStory)).status, 403);
     const docs = await page.context().newPage();
+    await docs.goto(specificationStory.replace('field-notes--specification', 'summary--content-types'));
+    await docs.getByRole('rowheader', { name: 'Summary title' }).waitFor();
+    await docs.goto(specificationStory.replace('field-notes--specification', 'summary--acceptance-criteria'));
+    await docs.getByText('SUMMARY-1', { exact: true }).waitFor();
+    assert.equal(await docs.getByRole('table').count(), 0);
     await docs.goto(specificationStory);
     await docs.getByRole('heading', { name: 'Field notes specification' }).waitFor();
     assert.ok(await docs.getByRole('heading', { name: 'Functional specification' }).isVisible());

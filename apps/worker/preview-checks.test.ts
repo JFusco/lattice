@@ -8,7 +8,7 @@ import type { StorybookDesignCheck } from '../../packages/adapters/storybook/des
 import { importArtifact } from '../../packages/engines/intake/index.ts';
 import { createRun, writeImmutable } from '../../packages/orchestration/run.ts';
 import { reviewedBuild } from './build.ts';
-import { assignedFigmaEvidence, resolveDesignEvidence } from './preview-checks.ts';
+import { assignedFigmaEvidence, assignedSpecificationEvidence, resolveDesignEvidence } from './preview-checks.ts';
 
 test('an agent only receives a preview receipt for the Claude-reviewed head and assigned Figma evidence', async (t) => {
   const home = await mkdtemp(join(tmpdir(), 'lattice-preview-gate-'));
@@ -37,6 +37,9 @@ test('an agent only receives a preview receipt for the Claude-reviewed head and 
     story: 'templates-intro--preview', source, viewport: { width: 1280, height: 800 },
     selector: 'h1', css: { 'font-size': '42px' },
   };
+  assert.deepEqual(await assignedSpecificationEvidence(run, module, [source]), [{ ...source, label: design.label, url: design.source }]);
+  assert.deepEqual(await assignedSpecificationEvidence(run, module, [{ ...source, revision: 'stale' }]), []);
+  assert.deepEqual(await assignedSpecificationEvidence(run, { ...module, sourceIds: ['other'] }, [source]), []);
   const sources = await assignedFigmaEvidence(run, module, [source]);
   assert.equal(resolveDesignEvidence([check], sources)[0].locator, 'test@v1#1:2');
   assert.throws(() => resolveDesignEvidence([], sources), /require design checks/);

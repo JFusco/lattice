@@ -16,7 +16,7 @@ import {
 } from '../../packages/adapters/agents/candidate.ts';
 import { readDocument, storeDocument } from '../../packages/orchestration/documents.ts';
 import { requirePreviewInputs, writeImmutable } from '../../packages/orchestration/run.ts';
-import { assignedFigmaEvidence, hasPreviewChecks, resolveDesignEvidence } from './preview-checks.ts';
+import { assignedFigmaEvidence, assignedSpecificationEvidence, hasPreviewChecks, resolveDesignEvidence } from './preview-checks.ts';
 import type { PreviewChecks } from './preview-checks.ts';
 import type { ClaudeReview } from '../../packages/adapters/review/index.ts';
 import type { Run, State } from '../../packages/orchestration/run.ts';
@@ -268,6 +268,7 @@ export async function buildReviewedStarter(
       const { buildStorybookCatalog } = await import('../../packages/adapters/storybook/catalog.ts');
       const figma = gated ? await assignedFigmaEvidence(run, module, state.order?.inputs ?? []) : undefined;
       catalogBuild = await buildStorybookCatalog(directory, {
+        specificationSources: await assignedSpecificationEvidence(run, module, state.order?.inputs ?? []),
         catalog: JSON.parse(git(directory, ['show', review.head + ':' + module.storybookCatalog])),
         reviewedPaths: new Set(git(directory, ['ls-tree', '-rz', '--name-only', review.head]).split('\0')),
         spec: body, revision, specId: 'lattice-specification-' + module.id.toLowerCase().replaceAll('_', '-'),

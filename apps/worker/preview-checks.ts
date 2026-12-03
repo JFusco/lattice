@@ -1,4 +1,5 @@
 import { listArtifacts } from '../../packages/engines/intake/index.ts';
+import { documentSourceLink } from '../../packages/adapters/storybook/module-document.ts';
 import type { StorybookDesignCheck } from '../../packages/adapters/storybook/design-check.ts';
 import type { ClaudeReview } from '../../packages/adapters/review/index.ts';
 import type { Evidence } from '../../packages/contracts/agents/index.ts';
@@ -13,16 +14,29 @@ export type PreviewChecks = {
   browser: { files: readonly string[]; passed: number; renderedStories: string[]; results: { criterionId: string; title: string }[] };
 };
 
-export async function assignedFigmaEvidence(run: Run, module: ModuleInput, inputs: readonly Evidence[]) {
+async function currentEvidence(run: Run, module: ModuleInput, inputs: readonly Evidence[], figmaOnly: boolean) {
   const assigned = new Set(inputs.map(({ id, revision, locator }) => JSON.stringify([id, revision, locator])));
-  return (await listArtifacts(run.id)).flatMap(({ id, source, revision, status, evidence }) => {
-    const url = URL.canParse(source) ? new URL(source) : null;
-    if (status !== 'extracted' || (module.sourceIds && !module.sourceIds.includes(id)) ||
-        url?.protocol !== 'https:' || !['figma.com', 'www.figma.com'].includes(url.hostname) ||
-        !/^\/(design|file|make)\//.test(url.pathname)) return [];
+  return (await listArtifacts(run.id)).flatMap(({ id, source, label, revision, status, evidence }) => {
+    if (status === 'unavailable' || (module.sourceIds && !module.sourceIds.includes(id))) return [];
+    if (figmaOnly) {
+      const url = URL.canParse(source) ? new URL(source) : null;
+      if (status !== 'extracted' || url?.protocol !== 'https:' || !['figma.com', 'www.figma.com'].includes(url.hostname) ||
+          !/^\/(design|file|make)\//.test(url.pathname)) return [];
+    }
     return evidence.flatMap(({ locator, text }) =>
-      !locator.startsWith('sample:') && assigned.has(JSON.stringify([id, revision, locator]))
-        ? [{ id, revision, locator, text }] : []);
+      (!figmaOnly || !locator.startsWith('sample:')) && assigned.has(JSON.stringify([id, revision, locator]))
+        ? [{ id, revision, locator, text, label, source }] : []);
+  });
+}
+
+export function assignedFigmaEvidence(run: Run, module: ModuleInput, inputs: readonly Evidence[]) {
+  return currentEvidence(run, module, inputs, true).then(rows => rows.map(({ id, revision, locator, text }) => ({ id, revision, locator, text })));
+}
+
+export async function assignedSpecificationEvidence(run: Run, module: ModuleInput, inputs: readonly Evidence[]) {
+  return (await currentEvidence(run, module, inputs, false)).map(({ id, revision, locator, label, source }) => {
+    const url = documentSourceLink(source);
+    return { id, revision, locator, label, ...(url && { url }) };
   });
 }
 

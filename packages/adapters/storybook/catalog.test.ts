@@ -65,6 +65,9 @@ test('the catalog keeps each module preview, scoped specification and binding to
     await assert.rejects(buildStorybookCatalog(root, { ...input, catalog: {
       ...catalog, modules: [{ ...catalog.modules[0], checks: [{ index: 0, from: 'Unrecorded heading' }] }],
     } }, beforeBuild), /outside the specification/);
+    const custom = { ...catalog.modules[0], specification: 'intro.json' };
+    const documentInput = { ...input, catalog: { ...catalog, modules: [custom] } };
+    await assert.rejects(buildStorybookCatalog(root, documentInput, beforeBuild), /leaves the reviewed starter/);
     await mkdir(join(root, 'node_modules'));
     await writeFile(join(root, 'node_modules/untracked.tsx'), 'export default {}; export const HTMLBlock = {};');
     await symlink('examples.tsx', join(root, 'alias.tsx'));

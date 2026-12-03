@@ -4,13 +4,18 @@ import { storyNameFromExport, toId } from 'storybook/internal/csf';
 import { readCsf } from 'storybook/internal/csf-tools';
 import { compileContract } from '../../contracts/validate.ts';
 import { checkOwnedPath } from '../agents/candidate.ts';
+import type { DocumentSource } from './module-document.ts';
+import { hasStructuredDocument, moduleDocument, templateDocument } from './module-document.ts';
 import type { ModuleSpec } from '../../engines/specification/model.ts';
 import { specificationData } from './specification.ts';
 import type { StorybookDesignCheck } from './design-check.ts';
 
 type Example = { id: string; title: string; source: string; exportName: string; name?: string };
 type Check = number | { index: number; from: string; until?: string };
-type Module = Example & { model: string; checks: Check[]; criteria: string[] };
+type Module = Example & { model: string } & (
+  | { specification: string; checks?: Check[]; criteria?: string[] }
+  | { specification?: undefined; checks: Check[]; criteria: string[] }
+);
 export type StorybookCatalog = {
   title: string;
   examples: Example[];
@@ -29,11 +34,11 @@ const index = { type: 'integer', minimum: 0 };
 const valid = compileContract(object({
   title: text,
   examples: { type: 'array', minItems: 1, items: object(example, exampleKeys) },
-  modules: { type: 'array', minItems: 1, items: object({ ...example, model: text,
+  modules: { type: 'array', minItems: 1, items: object({ ...example, model: text, specification: { ...text, pattern: '\\.json$' },
     checks: { type: 'array', minItems: 1, uniqueItems: true,
       items: { oneOf: [index, object({ index, from: text, until: text }, ['index', 'from'])] } },
     criteria: { type: 'array', minItems: 1, uniqueItems: true, items: text },
-  }, [...exampleKeys, 'model', 'checks', 'criteria']) },
+  }, [...exampleKeys, 'model']) },
   bindings: object({ source: text, models: identifier, characterMaxima: identifier }, ['source', 'models']),
   designChecks: { type: 'array', minItems: 1, items: object({
     story: id,
@@ -68,12 +73,17 @@ function scopeCheck(checks: string[], ref: Check, moduleId: string) {
 
 export function parseStorybookCatalog(value: unknown): StorybookCatalog {
   if (!valid(value)) throw new Error('Invalid Storybook catalog: ' + JSON.stringify(valid.errors));
-  return value as StorybookCatalog;
+  const catalog = value as StorybookCatalog;
+  for (const module of catalog.modules) {
+    if (!module.specification && (!module.checks || !module.criteria))
+      throw new Error('Missing module specification or legacy check and criterion references for ' + module.id);
+  }
+  return catalog;
 }
 
 export async function buildStorybookCatalog(
   directory: string,
-  input: { catalog: unknown; reviewedPaths: ReadonlySet<string>; spec: ModuleSpec; revision: string; specId: string; verifyDesignSources?: (checks: readonly StorybookDesignCheck[]) => void },
+  input: { catalog: unknown; reviewedPaths: ReadonlySet<string>; spec: ModuleSpec; revision: string; specId: string; specificationSources?: readonly DocumentSource[]; verifyDesignSources?: (checks: readonly StorybookDesignCheck[]) => void },
   build: (configDir: string) => Promise<void>,
 ) {
   const catalog = parseStorybookCatalog(input.catalog);
@@ -86,6 +96,7 @@ export async function buildStorybookCatalog(
   const base = specificationData(input.spec, input.revision);
   const domain = new Set(['Styleguide', 'Primitives', 'Components', 'Templates']);
   const owner = new Set([toId(input.specId)]);
+  const documentPaths = new Set<string>();
   const expected = new Map<string, string>();
   const wrappers = new Map<string, string>();
   const sharedStory = toId(input.specId, 'Specification');
@@ -132,6 +143,7 @@ export async function buildStorybookCatalog(
       '} } };',
     ].join('\n'));
     await write('Specification.tsx', await readFile(renderer, 'utf8'));
+    await write('ModuleDocument.tsx', await readFile(new URL('./templates/specification/ModuleDocument.tsx', import.meta.url), 'utf8'));
     await write('ContentTypes.tsx', await readFile(definitions, 'utf8'));
     const moduleName = importPath(await reviewedSource(catalog.bindings.source));
     for (const item of catalog.examples) {
@@ -148,34 +160,70 @@ export async function buildStorybookCatalog(
     for (const item of catalog.modules) {
       add(item.id);
       if (item.title.includes('/')) throw new Error('Module title must be a single name');
-      const checks = item.checks.map((ref) => scopeCheck(base.checks, ref, item.id));
-      const criteria = item.criteria.map((id) => {
-        const criterion = base.criteria.find((candidate) => candidate.id === id);
-        if (!criterion) throw new Error('Unknown acceptance criterion ' + id);
-        return criterion;
-      });
-      const sections = base.sections?.filter(section => criteria.some(c => c.sectionId === section.id));
+      let documentStories: string[];
+      const exports = ['Preview', 'Specification'];
+      if (item.specification !== undefined) {
+        const path = await reviewedSource(item.specification);
+        if (documentPaths.has(path)) throw new Error('A module specification must have one catalog owner');
+        documentPaths.add(path);
+        const data = moduleDocument(JSON.parse(await readFile(path, 'utf8')), item.title, input.specificationSources ?? []);
+        const links = { specification: toId(item.id, 'Specification'), criteria: toId(item.id, 'Acceptance Criteria'), fields: toId(item.id, 'Content Types') };
+        documentStories = [
+          `const documentProps = { data: ${q(data)}, links: ${q(links)}, usedBy: ${q(catalog.title)} };`,
+          "export const Specification = { render: () => <ModuleDocument {...documentProps} view='specification' /> };",
+          "export const AcceptanceCriteria = { name: 'Acceptance Criteria', render: () => <ModuleDocument {...documentProps} view='criteria' /> };",
+        ];
+        exports.push('AcceptanceCriteria');
+      } else {
+        const checks = item.checks.map((ref) => scopeCheck(base.checks, ref, item.id));
+        const criteria = item.criteria.map((id) => {
+          const criterion = base.criteria.find((candidate) => candidate.id === id);
+          if (!criterion) throw new Error('Unknown acceptance criterion ' + id);
+          return criterion;
+        });
+        const sections = base.sections?.filter(section => criteria.some(c => c.sectionId === section.id));
+        const data = { name: item.title, revision: input.revision, sections, checks, criteria, fields: [] };
+        documentStories = [`export const Specification = { render: () => <SpecificationView data={${q(data)}} parentStory={${q(sharedStory)}} /> };`];
+      }
+      exports.push('ContentTypes');
       const { source, metaTags, storyTags } = await originalStory(item);
       await write(item.id + '.stories.tsx', [
         "import React from 'react';",
         `import originalMeta, { ${item.exportName} as Original } from ${source};`,
         `import * as binding from ${moduleName};`,
         "import { SpecificationView } from './Specification';",
+        "import { ModuleDocument } from './ModuleDocument';",
         "import { ContentTypesView } from './ContentTypes';",
-        `export default { ...originalMeta, title: ${q('Modules/' + item.title)}, id: ${q(item.id)}, tags: ${q(metaTags)}, includeStories: ['Preview', 'Specification', 'ContentTypes'], excludeStories: [] };`,
+        `export default { ...originalMeta, title: ${q('Modules/' + item.title)}, id: ${q(item.id)}, tags: ${q(metaTags)}, includeStories: ${q(exports)}, excludeStories: [] };`,
         `export const Preview = { ...Original, ${preserveRender}, name: 'Preview', tags: ${q(storyTags)} };`,
-        `export const Specification = { render: () => <SpecificationView data={${q({ name: item.title, revision: input.revision, sections, checks, criteria, fields: [] })}} parentStory={${q(sharedStory)}} /> };`,
+        ...documentStories,
         `export const ContentTypes = { name: 'Content Types & CMS Bindings', render: () => <ContentTypesView name={${q(item.title)}} modelKey={${q(item.model)}} model={binding.${catalog.bindings.models}[${q(item.model)}]} maxima={${catalog.bindings.characterMaxima ? `binding.${catalog.bindings.characterMaxima}` : '{}'}} /> };`,
       ].join('\n'));
-      expectStories(item.id, 'Preview', 'Specification', 'ContentTypes');
+      expectStories(item.id, ...exports);
     }
-    await write(input.specId + '.stories.tsx', [
-      "import React from 'react';",
-      "import { SpecificationView } from './Specification';",
-      `export default { title: ${q(template)}, id: ${q(input.specId)} };`,
-      `export const Specification = { render: () => <SpecificationView data={${q(base)}} /> };`,
-    ].join('\n'));
-    expectStories(input.specId, 'Specification');
+    if (hasStructuredDocument(input.spec)) {
+      const data = templateDocument(input.spec, input.revision, input.specificationSources ?? []);
+      const links = { specification: sharedStory, criteria: toId(input.specId, 'Acceptance Criteria') };
+      const moduleFields = catalog.modules.map(item => ({ name: item.title, id: toId(item.id, 'Content Types') }));
+      await write(input.specId + '.stories.tsx', [
+        "import React from 'react';",
+        "import { ModuleDocument } from './ModuleDocument';",
+        `const documentProps = { data: ${q(data)}, links: ${q(links)}, moduleFields: ${q(moduleFields)} };`,
+        `export default { title: ${q(template)}, id: ${q(input.specId)} };`,
+        "export const Specification = { render: () => <ModuleDocument {...documentProps} view='specification' /> };",
+        "export const AcceptanceCriteria = { name: 'Acceptance Criteria', render: () => <ModuleDocument {...documentProps} view='criteria' /> };",
+      ].join('\n'));
+      expectStories(input.specId, 'Specification', 'AcceptanceCriteria');
+    } else {
+      const templateData = catalog.modules.every(item => item.specification) ? { ...base, fields: [] } : base;
+      await write(input.specId + '.stories.tsx', [
+        "import React from 'react';",
+        "import { SpecificationView } from './Specification';",
+        `export default { title: ${q(template)}, id: ${q(input.specId)} };`,
+        `export const Specification = { render: () => <SpecificationView data={${q(templateData)}} /> };`,
+      ].join('\n'));
+      expectStories(input.specId, 'Specification');
+    }
     await build(config);
     const storybookDir = await realpath(join(root, 'storybook-static'));
     if (!within(root, storybookDir) || !(await lstat(storybookDir)).isDirectory())

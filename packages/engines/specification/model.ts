@@ -14,7 +14,8 @@ export type Field = {
   authoring?: FieldAuthoring;
 };
 export const categories = ['CMS authoring', 'Rendering and display', 'Interactions', 'Accessibility', 'Responsive behavior', 'Empty states'] as const;
-export type Section = { id: string; heading: string; behavior: string; evidence: Requirement['evidence'] };
+export const sectionGroups = ['Layout and structure', 'Component elements', 'Style options'] as const;
+export type Section = { group?: (typeof sectionGroups)[number]; id: string; heading: string; behavior: string; evidence: Requirement['evidence'] };
 export type Requirement = {
   sectionId?: string;
   category?: (typeof categories)[number];
@@ -55,7 +56,10 @@ const fieldAuthoring = object(
   },
   ['source'],
 );
-const section = object({ id: string, heading: string, behavior: string, evidence: array(reference) });
+const section = object(
+  { id: string, group: { enum: sectionGroups }, heading: string, behavior: string, evidence: array(reference) },
+  ['id', 'heading', 'behavior', 'evidence'],
+);
 const criterion = {
   id: string, behavior: string, evidence: array(reference),
   sectionId: string, category: { enum: categories }, verification: array({ enum: ['vitest', 'browser', 'cms'] }),

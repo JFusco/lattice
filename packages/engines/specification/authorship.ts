@@ -14,7 +14,7 @@ export async function writingGuidance(stage: string) {
   };
 }
 
-export function validateDraft(value: unknown, inputs: Evidence[]): FunctionalSpec {
+export function validateDraft(value: unknown, inputs: readonly Evidence[]): FunctionalSpec {
   if (!checkFunctional(value)) throw new Error('Invalid module spec draft: ' + JSON.stringify(checkFunctional.errors));
   if (new Set(value.sections.map(section => section.id)).size !== value.sections.length)
     throw new Error('Invalid module spec draft: duplicate section ID');

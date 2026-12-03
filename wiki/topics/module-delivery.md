@@ -56,3 +56,7 @@ Acceptance includes a valid body-module move, a CMS-incompatible right column, a
 ## Executable pilot
 
 The generated Next.js app and Storybook share the production module and token files. A synthetic run exercises drag, keyboard and click moves, immutable drafts, exact-revision publication and an independent Chromium read of staging. Server-rendered JSON-LD derives from the same page title and language. The current adapter reports its own connected capabilities.
+
+### Module documentation in the catalog
+
+A catalog module can own a reviewed document with its functional sections and acceptance criteria. The catalog checks the document against the module name and the worker’s enrolled source revisions. Its Specification story presents the overview, template usage, module elements and relevant layout or style options. Acceptance Criteria groups the observable conditions and shows each verification method. The module’s Content Types & CMS Bindings story contains the field table and its native verification status. A structured template specification also has a separate acceptance criteria story and links to its modules’ field stories. Historical catalogs can still project excerpts from their accepted template specification.
