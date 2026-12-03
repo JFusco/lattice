@@ -11,3 +11,5 @@ The [module catalog](../topics/module-delivery.md#one-storybook-per-generated-si
 A catalog can carry source-backed design checks for the built canvas. A private rehearsal exercised the emitted stories and compared computed styles at source viewport sizes, including hover, focus, and reduced motion. The check records expected and observed CSS values with each source locator.
 
 Agent preview handoffs now require a completed Claude implementation review, assigned Figma evidence, and passing browser acceptance for the same reviewed build. The worker records the Storybook asset fingerprint with the results and checks it before issuing a link. Browser cases report the accepted criteria they exercised.
+
+The first private gate rehearsal exposed a CLI mismatch with the pinned review helper. Lattice uses the helper’s supported model arguments and verifies the actual provider in the run receipt.
