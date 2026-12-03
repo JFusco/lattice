@@ -6,5 +6,17 @@ node_modules/
 .next/
 storybook-static/
 test-results/
-graphify-out/
 *.tsbuildinfo
+
+# Shared Graphify code map
+/graphify-out/*
+!/graphify-out/graph.html
+!/graphify-out/graph.json
+!/graphify-out/GRAPH_REPORT.md
+!/graphify-out/.graphify_analysis.json
+!/graphify-out/.graphify_labels.json
+!/graphify-out/.graphify_labels.json.sig
+.graphify_detect.json
+.graphify_ast.json
+.graphify_old.json
+*.graphify-bak

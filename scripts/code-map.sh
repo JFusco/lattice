@@ -1,11 +1,13 @@
 #!/bin/sh
 set -eu
-envdir="${LATTICE_GRAPHIFY_ENV:-${LATTICE_HOME:-$HOME/.lattice}/tools/graphify}"
-if [ ! -x "$envdir/bin/graphify" ]; then
-  python3 -m venv "$envdir"
-  "$envdir/bin/pip" install 'graphifyy[sql]==0.9.36'
+if [ "$(graphify --version 2>/dev/null || true)" != 'graphify 0.9.105' ]; then
+  envdir="${LATTICE_GRAPHIFY_ENV:-${LATTICE_HOME:-$HOME/.lattice}/tools/graphify-0.9.105}"
+  if [ ! -x "$envdir/bin/graphify" ]; then
+    python3 -m venv "$envdir"
+    "$envdir/bin/pip" install 'graphifyy[sql]==0.9.105'
+  fi
+  PATH="$envdir/bin:$PATH"
+  export PATH
 fi
-"$envdir/bin/python" -c 'from importlib.metadata import version; assert version("graphifyy") == "0.9.36"'
-PYTHONHASHSEED=0 "$envdir/bin/graphify" extract . --code-only --force
-
-node scripts/verify-code-map.mjs
+test "$(graphify --version)" = 'graphify 0.9.105'
+PYTHONHASHSEED=0 GRAPHIFY_MAX_WORKERS=1 node scripts/graphify/refresh.cjs --build
