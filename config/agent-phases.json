@@ -11,6 +11,11 @@
       "model": "claude-opus-5-5",
       "effort": "high"
     },
+    "codexSpecialist": {
+      "runner": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "high"
+    },
     "testAuthor": {
       "runner": "codex",
       "model": "gpt-6.2-sol",

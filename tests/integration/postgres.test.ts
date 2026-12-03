@@ -21,6 +21,9 @@ import {
 } from '../../packages/adapters/storybook/storage.ts';
 import { inventory } from '../../packages/engines/composition/fixtures/field-notes.ts';
 import { initialDraft, movePlacement } from '../../packages/engines/composition/index.ts';
+import { reuseSpecification } from '../../apps/worker/specification-source.ts';
+import { enrollTarget, syntheticTarget } from '../../packages/adapters/cms/targets.ts';
+import { createRun } from '../../packages/orchestration/run.ts';
 
 test(
   'PostgreSQL restores artifact bytes, versioned criteria and commit-specific results without the intake workspace',
@@ -83,6 +86,50 @@ test(
       'Show introduction',
     );
     assert.equal((await acceptanceReport(run, head))[0].status, 'pending');
+  },
+);
+
+test(
+  'a split build carries forward the exact specification only with its original assigned evidence',
+  { skip: !process.env.LATTICE_TEST_DATABASE_URL },
+  async (t) => {
+    process.env.DBOS_SYSTEM_DATABASE_URL = process.env.LATTICE_TEST_DATABASE_URL!;
+    const home = await mkdtemp(join(tmpdir(), 'lattice-reuse-spec-'));
+    const previousHome = process.env.LATTICE_HOME;
+    process.env.LATTICE_HOME = home;
+    const originalId = randomUUID();
+    const nextId = randomUUID();
+    t.after(async () => {
+      if (previousHome === undefined) delete process.env.LATTICE_HOME;
+      else process.env.LATTICE_HOME = previousHome;
+      await rm(home, { recursive: true, force: true });
+      await database(async (client) => {
+        for (const table of ['criteria', 'specifications', 'artifact_versions', 'documents'])
+          await client.query('DELETE FROM lattice.' + table + ' WHERE run_id=ANY($1::text[])', [[originalId, nextId]]);
+      });
+    });
+    const target = 'fixture';
+    enrollTarget(syntheticTarget(target));
+    const module = { id: 'intro', objective: 'Render and verify the introduction.' };
+    const original = await createRun(originalId, 'agents', { target, modules: [module] });
+    const text = 'Render the introduction';
+    const artifact = await importArtifact(original.id, text, { text: true, id: 'brief' });
+    const evidence = { id: artifact.id, revision: artifact.revision, locator: 'line:1' };
+    const first = await publishSpecification(original.id, module.id, {
+      name: 'Introduction', fields: [], checks: ['Show the heading'],
+      requirements: [{ id: 'AC-1', behavior: text, evidence: [{ artifactId: evidence.id, revision: evidence.revision, locator: evidence.locator }] }],
+      mapping: { component: 'Intro', decision: 'new', renderingId: null, reason: 'No existing definition' },
+    });
+    const nextModule = { ...module, specificationSource: { runId: original.id, moduleId: module.id, revision: first.revision } };
+    const next = await createRun(nextId, 'agents', { target, modules: [nextModule] });
+    await assert.rejects(reuseSpecification(next, nextModule, [evidence]), /Stale or missing requirement evidence/);
+    await importArtifact(next.id, text, { text: true, id: 'brief' });
+    await assert.rejects(reuseSpecification(next, nextModule, []), /outside the assigned inputs/);
+    const reused = await reuseSpecification(next, nextModule, [evidence]);
+    assert.equal(reused.record.revision, first.revision);
+    assert.equal(reused.inspection.provider, 'synthetic');
+    assert.deepEqual((await readSpecification(next.id, module.id)).body, (await readSpecification(original.id, module.id)).body);
+    assert.equal((await acceptanceReport(next.id, 'a'.repeat(40)))[0].status, 'pending');
   },
 );
 

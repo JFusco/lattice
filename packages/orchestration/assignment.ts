@@ -1,6 +1,6 @@
 import { digest, assertOrder } from '../contracts/agents/index.ts';
 import type { Evidence, WorkerResult, WorkOrder } from '../contracts/agents/index.ts';
-import type { Run, ModuleInput, State } from './run.ts';
+import type { ImplementationTask, Run, ModuleInput, State } from './run.ts';
 
 export function assignment(
   run: Run,
@@ -9,6 +9,7 @@ export function assignment(
   inputs: Evidence[],
   state: State,
   attempt: number,
+  task?: ImplementationTask,
 ): WorkOrder {
   const stages: Record<string, { paths: string[]; instructions: string }> = {
     'interpret-artifacts': {
@@ -39,7 +40,7 @@ export function assignment(
   };
   const rule = stages[stage];
   if (!rule) throw new Error('Unknown assignment stage ' + stage);
-  const ownedOutputs = rule.paths;
+  const ownedOutputs = task?.outputs ?? rule.paths;
   const expectedResult = rule.instructions;
   const inputDigest = digest({
     module,
@@ -51,6 +52,7 @@ export function assignment(
     starter: run.starter?.base,
     targetInspection: state.targetInspection && digest(state.targetInspection),
     ownedOutputs,
+    ...(task && { task: task.id }),
   });
   const order: WorkOrder = {
     version: 1,
@@ -59,7 +61,7 @@ export function assignment(
     stage,
     assignmentId: 'attempt-' + digest([run.id, module.id, stage, attempt, inputDigest]).slice(0, 24),
     inputDigest,
-    objective: module.objective,
+    objective: task?.objective ?? module.objective,
     inputs,
     permittedTools: ['provided-evidence'],
     ownedOutputs,

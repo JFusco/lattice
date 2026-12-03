@@ -29,9 +29,10 @@ export function starterContext(run: Run, state: State, order: WorkOrder) {
   const base = state.candidate ?? state.priorCandidate ?? run.starter.base;
   const paths = git(run.starter.repo, ['ls-tree', '-r', '--name-only', base]).trim().split('\n');
   const module = run.modules.find((m) => m.id === order.moduleId)!;
+  const task = module.implementationTasks?.find((item) => item.id === state.taskId);
   const reads = new Set([
-    ...(module.readPaths ?? []),
-    ...(module.implementation ?? []),
+    ...(task ? task.readPaths ?? [] : module.readPaths ?? []),
+    ...(!task ? module.implementation ?? [] : []),
     ...order.ownedOutputs,
     'package.json',
     'tsconfig.json',
@@ -71,6 +72,7 @@ export async function runCodeAttempt(
   order: WorkOrder,
   base: string,
   context: unknown,
+  typecheck = false,
 ) {
   const attempt = openAttempt(run.starter!.repo, base, join(runDirectory(run.id), 'attempts'), order);
   try {
@@ -78,6 +80,10 @@ export async function runCodeAttempt(
     if (outcome.result.status !== 'accepted') return outcome;
     for (const output of outcome.result.outputs)
       await writeOwnedFile(attempt.directory, output.path, output.content);
+    if (typecheck) {
+      const { checkTaskTypes } = await import('./task-typecheck.ts');
+      await checkTaskTypes(attempt.directory);
+    }
     const candidate = sealAttempt(attempt, order);
     return { ...outcome, sealed: { attempt, candidate } };
   } finally {
