@@ -75,8 +75,6 @@ export async function reviewCandidate(request: Request) {
       join(dir, 'requirements.md'),
       '--runs-dir',
       join(dir, 'runs'),
-      '--reviewer-provider',
-      'claude',
       '--reviewer-model',
       'claude-opus-5-5',
       '--reviewer-effort',
