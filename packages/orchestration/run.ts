@@ -185,6 +185,8 @@ export function appVersion() {
   }
   visit('apps/worker');
   visit('packages');
+  add('skills/ba-spec-writer/SKILL.md');
+  add('skills/acceptance-criteria-writer/SKILL.md');
   add('pnpm-lock.yaml');
   add('config/agent-phases.json');
   localVersion = 'lattice-v1-' + hash.digest('hex').slice(0, 16);

@@ -7,6 +7,7 @@ import { frontendRequirements } from './frontend.ts';
 import { privateVocabulary } from './vocabulary.ts';
 import { authorities } from './authority.ts';
 import { namingCatalog, lookupName, assessRendering } from './catalog.ts';
+import type { ModuleSpec } from './model.ts';
 import { moduleSchema, checkShape } from './model.ts';
 
 export type Inventory = {
@@ -56,6 +57,11 @@ export async function validateSpecification(run: string, value: unknown, invento
         throw new Error('Stale or missing requirement evidence: ' + requirement.id + ' / ' + ref.locator);
     }
   }
+  await validateBindings(run, value, inventory);
+  return value;
+}
+
+export async function validateBindings(run: string, value: Pick<ModuleSpec, 'mapping' | 'fields'>, inventory?: Inventory) {
   inventory ??= await currentInventory(run);
   for (const field of value.fields) {
     if (field.templateId === null && field.fieldId === null) continue;
@@ -75,7 +81,6 @@ export async function validateSpecification(run: string, value: unknown, invento
     if (mapping.decision === 'reuse' && required.length && assessRendering(required, rendering.capabilities).status !== 'matched')
       throw new Error('Reuse needs verified rendering capabilities for ' + mapping.component);
   }
-  return value;
 }
 
 export { publishSpecification, readSpecification } from './store.ts';

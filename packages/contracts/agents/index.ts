@@ -3,7 +3,7 @@ import { compileContract } from '../validate.ts';
 
 export type Evidence = { id: string; revision: string; locator: string };
 export type Output = { path: string; revision: string; content: string };
-export type Question = { id: string; prompt: string; options: { id: string; label: string }[] };
+export type Question = { id: string; prompt: string; complexity?: 'routine' | 'complex'; options: { id: string; label: string }[] };
 export type Answer = { questionId: string; optionId?: string; response?: string };
 export type Profile = { runner: 'claude-code' | 'codex'; model: string; effort: string; fallback?: string };
 export type WorkOrder = {
@@ -69,7 +69,7 @@ export const resultSchema = object({
   deduplicationKey: text,
   outputs: list(object({ path: text, revision: text, content: text })),
   evidence: list(evidenceItem),
-  questions: { ...list(question), maxItems: 3 },
+  questions: { ...list({ anyOf: [question, object({ ...question.properties, complexity: { enum: ['routine', 'complex'] } })] }), maxItems: 3 },
   detail: { type: 'string', maxLength: 8000 },
 });
 const workOrder = compileContract(

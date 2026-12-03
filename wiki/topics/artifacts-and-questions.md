@@ -38,3 +38,9 @@ See [module delivery](./module-delivery.md) and [agent roles](./agent-routing.md
 ## Runtime storage
 
 With PostgreSQL configured, the worker stores original bytes, source revisions, paragraph or cell evidence, accepted specifications, criterion records and phase telemetry in the private database. Each test result names the code commit and spec revision it exercised. Source recovery and acceptance inspection commands are in the [runtime guide](../../docs/runtime.md).
+
+## Specification authorship
+
+The BA writer interprets the assigned sources and writes functional sections. A separate writer reads that frozen draft and derives criteria. The worker checks section coverage and validates each criterion’s citations against its section. Storybook shows the criterion text and verification method alongside the module.
+
+In both writing phases, every question enters a fresh consultant assignment. The writer judges the complexity. The worker maps it to the run’s saved profile, validates the returned question IDs and evidence locators, and opens a developer decision for each unresolved item. The private dialogue keeps the consultant’s answer and the recorded developer decision separately.

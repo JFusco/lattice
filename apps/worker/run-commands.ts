@@ -67,7 +67,7 @@ async function relay(run: Run, args: string[], type: 'answer' | 'retry' | 'revis
         (d) => d.assignmentId === values.assignment && d.questionDigest === values['question-digest'],
       );
       if (!decision) throw new Error('Unknown decision in this module revision');
-      const questions = source?.questions ?? decision.questions;
+      const questions = decision.questions ?? source?.questions;
       if (!questions?.length) throw new Error('Original question set is unavailable');
       const answers = checkAnswers(payload, questions);
       if (digest(answers) === digest(decision.answers))

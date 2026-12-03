@@ -13,7 +13,11 @@ export type Field = {
   fieldId: string | null;
   authoring?: FieldAuthoring;
 };
+export const categories = ['CMS authoring', 'Rendering and display', 'Interactions', 'Accessibility', 'Responsive behavior', 'Empty states'] as const;
+export type Section = { id: string; heading: string; behavior: string; evidence: Requirement['evidence'] };
 export type Requirement = {
+  sectionId?: string;
+  category?: (typeof categories)[number];
   id: string;
   behavior: string;
   verification?: string[];
@@ -21,6 +25,8 @@ export type Requirement = {
 };
 export type ModuleSpec = {
   name: string;
+  overview?: string;
+  sections?: Section[];
   requirements: Requirement[];
   fields: Field[];
   checks: string[];
@@ -49,20 +55,19 @@ const fieldAuthoring = object(
   },
   ['source'],
 );
+const section = object({ id: string, heading: string, behavior: string, evidence: array(reference) });
+const criterion = {
+  id: string, behavior: string, evidence: array(reference),
+  sectionId: string, category: { enum: categories }, verification: array({ enum: ['vitest', 'browser', 'cms'] }),
+};
+export const criteriaSchema = array(object(criterion));
+export const checkCriteria = compileContract<Requirement[]>(criteriaSchema);
 export const moduleSchema = object(
   {
     name: string,
-    requirements: array(
-      object(
-        {
-          id: string,
-          behavior: string,
-          evidence: array(reference),
-          verification: array({ enum: ['vitest', 'browser', 'cms'] }),
-        },
-        ['id', 'behavior', 'evidence'],
-      ),
-    ),
+    overview: string,
+    sections: array(section),
+    requirements: array(object(criterion, ['id', 'behavior', 'evidence'])),
     fields: array(
       object(
         { name: string, templateId: nullable, fieldId: nullable, authoring: fieldAuthoring },
@@ -81,3 +86,8 @@ export const moduleSchema = object(
   ['name', 'requirements', 'fields', 'checks', 'mapping'],
 );
 export const checkShape = compileContract<ModuleSpec>(moduleSchema);
+
+const { name, overview, sections, fields, mapping } = moduleSchema.properties;
+export const functionalSchema = object({ name, overview, sections, fields, mapping });
+export type FunctionalSpec = Pick<ModuleSpec, 'name' | 'fields' | 'mapping'> & { overview: string; sections: Section[] };
+export const checkFunctional = compileContract<FunctionalSpec>(functionalSchema);

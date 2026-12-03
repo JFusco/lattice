@@ -119,7 +119,8 @@ export const cms = {
     reviewedPaths: new Set(['.storybook/main.ts', '.storybook/preview.ts', 'stories.tsx', 'bindings.ts']),
     spec: {
       name: 'Welcome page', fields: [], checks: ['Read the introduction.'],
-      requirements: [{ id: 'AC-1', behavior: 'Display introduction', evidence: [{ artifactId: 'brief', revision: '1', locator: 'line:1' }] }],
+      sections: [{ id: 'intro', heading: 'Introduction text', behavior: 'Read the introduction.', evidence: [{ artifactId: 'brief', revision: '1', locator: 'line:1' }] }],
+      requirements: [{ id: 'AC-1', sectionId: 'intro', category: 'Rendering and display' as const, behavior: 'Display introduction', evidence: [{ artifactId: 'brief', revision: '1', locator: 'line:1' }] }],
     },
     revision: 'r1', specId: 'lattice-specification-welcome',
   };
@@ -172,6 +173,10 @@ export const cms = {
       const expectedGroups = ['Styleguide', 'Primitives', 'Components', 'Modules', 'Templates'];
       await groups.nth(expectedGroups.length - 1).waitFor();
       assert.deepEqual((await groups.allTextContents()).map((label) => label.trim()), expectedGroups);
+      await page.goto(origin + '/iframe.html?viewMode=story&id=modules-intro--specification');
+      await page.getByRole('heading', { name: 'Introduction text' }).waitFor();
+      await page.getByRole('heading', { name: 'Rendering and display' }).waitFor();
+      assert.equal(await page.locator('#AC-1 dd').first().innerText(), 'Display introduction');
       await page.goto(origin + '/iframe.html?viewMode=story&id=modules-intro--content-types');
       await page.getByRole('columnheader', { name: 'Live validator', exact: true }).waitFor();
       const headers = await page.getByRole('columnheader').allTextContents();

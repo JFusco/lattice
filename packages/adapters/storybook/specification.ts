@@ -15,6 +15,8 @@ export function specificationData(spec: ModuleSpec, revision: string) {
   return {
     name: spec.name,
     revision,
+    overview: spec.overview,
+    sections: spec.sections?.map(({ id, heading, behavior }) => ({ id, heading, behavior })),
     mapping: spec.mapping && { decision: spec.mapping.decision, reason: spec.mapping.reason },
     fields: spec.fields.map(({ name, authoring }) => ({
       name,
@@ -24,7 +26,8 @@ export function specificationData(spec: ModuleSpec, revision: string) {
       recommendedMaxCharacters: authoring?.recommendedMaxCharacters,
     })),
     checks: spec.checks,
-    criteria: spec.requirements.map(({ id, behavior, verification }) => ({
+    criteria: spec.requirements.map(({ id, behavior, verification, category, sectionId }) => ({
+      category, sectionId,
       id,
       behavior,
       verification: verification ?? ['vitest'],

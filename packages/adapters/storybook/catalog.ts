@@ -154,6 +154,7 @@ export async function buildStorybookCatalog(
         if (!criterion) throw new Error('Unknown acceptance criterion ' + id);
         return criterion;
       });
+      const sections = base.sections?.filter(section => criteria.some(c => c.sectionId === section.id));
       const { source, metaTags, storyTags } = await originalStory(item);
       await write(item.id + '.stories.tsx', [
         "import React from 'react';",
@@ -163,7 +164,7 @@ export async function buildStorybookCatalog(
         "import { ContentTypesView } from './ContentTypes';",
         `export default { ...originalMeta, title: ${q('Modules/' + item.title)}, id: ${q(item.id)}, tags: ${q(metaTags)}, includeStories: ['Preview', 'Specification', 'ContentTypes'], excludeStories: [] };`,
         `export const Preview = { ...Original, ${preserveRender}, name: 'Preview', tags: ${q(storyTags)} };`,
-        `export const Specification = { render: () => <SpecificationView data={${q({ name: item.title, revision: input.revision, checks, criteria, fields: [] })}} parentStory={${q(sharedStory)}} /> };`,
+        `export const Specification = { render: () => <SpecificationView data={${q({ name: item.title, revision: input.revision, sections, checks, criteria, fields: [] })}} parentStory={${q(sharedStory)}} /> };`,
         `export const ContentTypes = { name: 'Content Types & CMS Bindings', render: () => <ContentTypesView name={${q(item.title)}} modelKey={${q(item.model)}} model={binding.${catalog.bindings.models}[${q(item.model)}]} maxima={${catalog.bindings.characterMaxima ? `binding.${catalog.bindings.characterMaxima}` : '{}'}} /> };`,
       ].join('\n'));
       expectStories(item.id, 'Preview', 'Specification', 'ContentTypes');

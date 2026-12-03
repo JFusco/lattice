@@ -2,12 +2,12 @@
   "version": 1,
   "wikiRoot": "wiki",
   "counts": {
-    "nodes": 20,
-    "edges": 45,
+    "nodes": 22,
+    "edges": 51,
     "byType": {
       "index": 3,
-      "journal": 9,
-      "plan": 5,
+      "journal": 10,
+      "plan": 6,
       "topic": 3
     }
   },
@@ -39,8 +39,8 @@
       ],
       "bytes": 723,
       "degree": 7,
-      "x": 0.809017,
-      "y": 0.587785,
+      "x": 0.841254,
+      "y": 0.540641,
       "size": 8
     },
     {
@@ -58,8 +58,8 @@
       ],
       "bytes": 2018,
       "degree": 4,
-      "x": 0.587785,
-      "y": 0.809017,
+      "x": 0.654861,
+      "y": 0.75575,
       "size": 8
     },
     {
@@ -77,8 +77,8 @@
       ],
       "bytes": 951,
       "degree": 3,
-      "x": 0.309017,
-      "y": 0.951057,
+      "x": 0.415415,
+      "y": 0.909632,
       "size": 8
     },
     {
@@ -102,8 +102,8 @@
       ],
       "bytes": 1667,
       "degree": 4,
-      "x": 0,
-      "y": 1,
+      "x": 0.142315,
+      "y": 0.989821,
       "size": 8
     },
     {
@@ -114,8 +114,8 @@
       "githubRefs": [],
       "bytes": 418,
       "degree": 1,
-      "x": -0.309017,
-      "y": 0.951057,
+      "x": -0.142315,
+      "y": 0.989821,
       "size": 8
     },
     {
@@ -126,8 +126,8 @@
       "githubRefs": [],
       "bytes": 743,
       "degree": 1,
-      "x": -0.587785,
-      "y": 0.809017,
+      "x": -0.415415,
+      "y": 0.909632,
       "size": 8
     },
     {
@@ -138,8 +138,8 @@
       "githubRefs": [],
       "bytes": 612,
       "degree": 1,
-      "x": -0.809017,
-      "y": 0.587785,
+      "x": -0.654861,
+      "y": 0.75575,
       "size": 8
     },
     {
@@ -157,8 +157,8 @@
       ],
       "bytes": 1862,
       "degree": 3,
-      "x": -0.951057,
-      "y": 0.309017,
+      "x": -0.841254,
+      "y": 0.540641,
       "size": 8
     },
     {
@@ -169,6 +169,25 @@
       "githubRefs": [],
       "bytes": 408,
       "degree": 1,
+      "x": -0.959493,
+      "y": 0.281733,
+      "size": 8
+    },
+    {
+      "id": "wiki/journal/2026-12-03-spec-authoring-consultations.md",
+      "label": "Functional spec writing and question routing",
+      "type": "journal",
+      "aliases": [],
+      "githubRefs": [
+        {
+          "repository": "jfusco/lattice",
+          "kind": "issue",
+          "number": 25,
+          "url": "https://github.com/jfusco/lattice/issues/25"
+        }
+      ],
+      "bytes": 899,
+      "degree": 4,
       "x": -1,
       "y": 0,
       "size": 8
@@ -181,8 +200,8 @@
       "githubRefs": [],
       "bytes": 3394,
       "degree": 2,
-      "x": 0.951057,
-      "y": 0.309017,
+      "x": 0.959493,
+      "y": 0.281733,
       "size": 12
     },
     {
@@ -193,8 +212,8 @@
       "githubRefs": [],
       "bytes": 743,
       "degree": 5,
-      "x": -0.951057,
-      "y": -0.309017,
+      "x": -0.959493,
+      "y": -0.281733,
       "size": 8
     },
     {
@@ -205,8 +224,8 @@
       "githubRefs": [],
       "bytes": 594,
       "degree": 3,
-      "x": -0.809017,
-      "y": -0.587785,
+      "x": -0.841254,
+      "y": -0.540641,
       "size": 8
     },
     {
@@ -217,8 +236,8 @@
       "githubRefs": [],
       "bytes": 951,
       "degree": 4,
-      "x": -0.587785,
-      "y": -0.809017,
+      "x": -0.654861,
+      "y": -0.75575,
       "size": 8
     },
     {
@@ -236,8 +255,8 @@
       ],
       "bytes": 1088,
       "degree": 3,
-      "x": -0.309017,
-      "y": -0.951057,
+      "x": -0.415415,
+      "y": -0.909632,
       "size": 8
     },
     {
@@ -255,8 +274,20 @@
       ],
       "bytes": 1124,
       "degree": 3,
-      "x": 0,
-      "y": -1,
+      "x": -0.142315,
+      "y": -0.989821,
+      "size": 8
+    },
+    {
+      "id": "wiki/plans/2026-12-03-ground-module-specs-and-acceptance-criteria-in-source-evidence-b226092bce.md",
+      "label": "Ground module specs and acceptance criteria in source evidence",
+      "type": "plan",
+      "aliases": [],
+      "githubRefs": [],
+      "bytes": 703,
+      "degree": 3,
+      "x": 0.142315,
+      "y": -0.989821,
       "size": 8
     },
     {
@@ -278,10 +309,10 @@
           "url": "https://github.com/jfusco/lattice/issues/25"
         }
       ],
-      "bytes": 2381,
-      "degree": 7,
-      "x": 0.309017,
-      "y": -0.951057,
+      "bytes": 2779,
+      "degree": 8,
+      "x": 0.415415,
+      "y": -0.909632,
       "size": 12
     },
     {
@@ -291,9 +322,9 @@
       "aliases": [],
       "githubRefs": [],
       "bytes": 3814,
-      "degree": 9,
-      "x": 0.587785,
-      "y": -0.809017,
+      "degree": 10,
+      "x": 0.654861,
+      "y": -0.75575,
       "size": 8
     },
     {
@@ -302,10 +333,10 @@
       "type": "topic",
       "aliases": [],
       "githubRefs": [],
-      "bytes": 5345,
-      "degree": 9,
-      "x": 0.809017,
-      "y": -0.587785,
+      "bytes": 6075,
+      "degree": 12,
+      "x": 0.841254,
+      "y": -0.540641,
       "size": 8
     },
     {
@@ -316,18 +347,39 @@
       "githubRefs": [],
       "bytes": 11081,
       "degree": 18,
-      "x": 0.951057,
-      "y": -0.309017,
+      "x": 0.959493,
+      "y": -0.281733,
       "size": 8
     }
   ],
   "edges": [
+    {
+      "id": "04cfaef98af9b925",
+      "source": "wiki/journal/2026-12-03-spec-authoring-consultations.md",
+      "target": "wiki/topics/artifacts-and-questions.md",
+      "type": "topic",
+      "relation": "topic"
+    },
+    {
+      "id": "0913d56c0b1c3ab2",
+      "source": "wiki/journal/2026-12-03-spec-authoring-consultations.md",
+      "target": "wiki/topics/artifacts-and-questions.md",
+      "type": "link",
+      "relation": "link"
+    },
     {
       "id": "0b2639b9ae75566d",
       "source": "wiki/journal/2026-12-03-module-storybook-catalog.md",
       "target": "wiki/topics/module-delivery.md",
       "type": "link",
       "relation": "link"
+    },
+    {
+      "id": "1018b2ce27730a03",
+      "source": "wiki/plans/2026-12-03-ground-module-specs-and-acceptance-criteria-in-source-evidence-b226092bce.md",
+      "target": "wiki/topics/artifacts-and-questions.md",
+      "type": "topic",
+      "relation": "topic"
     },
     {
       "id": "1169d28cff4f0bbf",
@@ -356,6 +408,13 @@
       "target": "wiki/plans/2026-12-02-implement-the-reusable-site-builder-runtime-0c221bada7.md",
       "type": "plan",
       "relation": "plan"
+    },
+    {
+      "id": "2a2c57c8e688abe5",
+      "source": "wiki/plans/INDEX.md",
+      "target": "wiki/plans/2026-12-03-ground-module-specs-and-acceptance-criteria-in-source-evidence-b226092bce.md",
+      "type": "link",
+      "relation": "link"
     },
     {
       "id": "303cc1d18465d4a5",
@@ -454,6 +513,13 @@
       "target": "wiki/topics/agent-routing.md",
       "type": "link",
       "relation": "link"
+    },
+    {
+      "id": "5f787233424c75e4",
+      "source": "wiki/journal/2026-12-03-spec-authoring-consultations.md",
+      "target": "wiki/topics/agent-routing.md",
+      "type": "topic",
+      "relation": "topic"
     },
     {
       "id": "6054eb89bc06ebe2",
@@ -608,6 +674,13 @@
       "target": "wiki/topics/module-delivery.md",
       "type": "topic",
       "relation": "topic"
+    },
+    {
+      "id": "f349b23fabea401a",
+      "source": "wiki/journal/2026-12-03-spec-authoring-consultations.md",
+      "target": "wiki/plans/2026-12-03-ground-module-specs-and-acceptance-criteria-in-source-evidence-b226092bce.md",
+      "type": "plan",
+      "relation": "plan"
     },
     {
       "id": "f75c541551e27dcd",

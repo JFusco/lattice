@@ -5,6 +5,7 @@ import { runAgent } from '../../packages/adapters/agents/runner.ts';
 import type { RunnerOutcome } from '../../packages/adapters/agents/runner.ts';
 import type { Candidate } from '../../packages/adapters/agents/candidate.ts';
 import { listArtifacts } from '../../packages/engines/intake/index.ts';
+import { writingGuidance } from '../../packages/engines/specification/authorship.ts';
 import { syntheticResult } from '../../packages/orchestration/assignment.ts';
 import type { Run, State, ModuleInput } from '../../packages/orchestration/run.ts';
 import { phaseProfile } from '../../packages/orchestration/run.ts';
@@ -39,9 +40,8 @@ async function invoke(
   state: State,
   peer: boolean,
 ): Promise<Outcome> {
-  const role = peer ? 'coordinate' : order.stage;
-  const profile = phaseProfile(run, module, role, state.taskId);
-  if (!profile) throw new Error('No frozen runner profile for ' + role);
+  const profile = phaseProfile(run, module, order.stage, state.taskId);
+  if (!profile) throw new Error('No frozen runner profile for ' + order.stage);
   if (run.mode === 'synthetic')
     return {
       result: verifyResult(order, syntheticResult(order, state, peer)),
@@ -49,6 +49,17 @@ async function invoke(
     };
   const evidence = await sources(run, module);
   if (digest(order.inputs) !== digest(refs(evidence))) throw new Error('Assignment inputs have changed');
+  const writing = run.phases['write-functional-spec'] && !peer
+    ? await writingGuidance(order.stage) : undefined;
+  if (writing?.skill === 'acceptance-criteria-writer') {
+    const draft = state.outputs.find(output => output.path === module.id + '.functional.json');
+    if (!draft) throw new Error('Missing frozen functional specification');
+    return runAgent(profile, order, {
+      writing, priorOutputs: [draft], correctionFromLastAttempt: state.correction,
+      dialogue: state.dialogue.filter(message => message.result.stage === order.stage || message.from === 'coordinator'),
+      developerDecisions: state.decisions,
+    });
+  }
   const scopedWriter = !peer && module.implementationTasks &&
     (order.stage === 'implement-module-and-stories' || order.stage === 'write-unit-tests');
   const { specificationContext } = await import('../../packages/engines/specification/index.ts');
@@ -67,6 +78,7 @@ async function invoke(
     ? await readStarterAssets(run.starter!.repo, starter.base, task.assetPaths)
     : undefined;
   const context = {
+    writing,
     guidance,
     correctionFromLastAttempt: state.correction,
     targetInspection: state.targetInspection,
@@ -96,11 +108,12 @@ async function invoke(
 }
 export async function dispatch(run: Run, module: ModuleInput, order: WorkOrder, state: State, peer: boolean) {
   const started = performance.now();
-  const profile = phaseProfile(run, module, peer ? 'coordinate' : order.stage, state.taskId);
+  const profile = phaseProfile(run, module, order.stage, state.taskId);
   const { recordEvent } = await import('../../packages/orchestration/telemetry.ts');
   const event = {
     id: digest([run.id, module.id, order.assignmentId, 'runner']),
     phase: order.stage,
+    configured: profile,
     moduleId: module.id,
     attempt: order.assignmentId,
   };
@@ -112,6 +125,7 @@ export async function dispatch(run: Run, module: ModuleInput, order: WorkOrder, 
       durationMs: Math.round(performance.now() - started),
       runner: outcome.observed.runner,
       model: outcome.observed.model,
+      effort: outcome.observed.effort,
       ...('usage' in outcome && { usage: outcome.usage }),
     });
     return outcome;

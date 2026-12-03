@@ -1,14 +1,15 @@
 import { DBOS } from '@dbos-inc/dbos-sdk';
 import { digest, verifyResult } from '../../packages/contracts/agents/index.ts';
-import type { WorkOrder } from '../../packages/contracts/agents/index.ts';
 import { assignment } from '../../packages/orchestration/assignment.ts';
 import type { Run, State, ModuleInput } from '../../packages/orchestration/run.ts';
 import { phaseProfile } from '../../packages/orchestration/run.ts';
 import type { Revision } from '../../packages/orchestration/revisions.ts';
 import { promoteCandidate } from '../../packages/adapters/agents/candidate.ts';
 import { finishCandidate } from './finish-candidate.ts';
-import { sources, refs, dispatch, coordinatorWorkflow } from './assigned-agent.ts';
+import { sources, refs, dispatch } from './assigned-agent.ts';
 import { logTransition, save, waitForCommand } from './questions.ts';
+import { assembleSpecification, validateDraft } from '../../packages/engines/specification/authorship.ts';
+import { consultPeer } from './consult-peer.ts';
 import { acceptSpecification, reuseSpecification } from './specification-source.ts';
 
 async function processModule(
@@ -30,8 +31,10 @@ async function processModule(
     generation: revision?.generation ?? 0,
     priorCandidate: revision?.base,
   };
+  const authoring = Boolean(run.phases['write-functional-spec']) && !module.specificationSource;
   const phases = [
     ...(module.specificationSource ? [] : [{ stage: 'interpret-artifacts' }, { stage: 'inspect-cms' }]),
+    ...(authoring ? [{ stage: 'write-functional-spec' }] : []),
     { stage: 'specify-module' },
     ...(module.implementationTasks?.map((task) => ({ stage: 'implement-module-and-stories', task })) ??
       (module.implementation ? [{ stage: 'implement-module-and-stories' }] : [])),
@@ -104,47 +107,28 @@ async function processModule(
           throw new Error('Source revisions changed while the worker was running');
         if (result.status === 'blocked')
           throw new Error(result.detail || 'Worker could not complete this assignment');
+        const consulting = authoring && (stage === 'write-functional-spec' || stage === 'specify-module') &&
+          (result.status === 'ask-human' || result.status === 'ask-peer');
+        let pendingQuestions = result.questions;
         state.dialogue.push({
           from: 'specialist',
-          to: result.status === 'ask-human' ? 'developer' : 'coordinator',
-          result,
+          to: result.status === 'ask-human' && !consulting ? 'developer' : 'coordinator',
+          result: { ...result },
         });
-        if (result.status === 'ask-peer') {
-          const request: WorkOrder = {
-            ...order,
-            stage: 'coordinate',
-            assignmentId: 'peer-' + digest(order).slice(0, 24),
-            objective: result.questions.map((q) => q.prompt).join('\n'),
-            ownedOutputs: ['source-reply.json'],
-            expectedResult: 'Return evidence and an answer to the specialist. Use supplied sources.',
-          };
-          const coordinator = await DBOS.startWorkflow(coordinatorWorkflow, {
-            workflowID: DBOS.workflowID + '.' + request.assignmentId,
-          })(run, module, request, state);
-          const peer = await coordinator.getResult();
-          state.executions!.push({
-            assignmentId: request.assignmentId,
-            stage: request.stage,
-            configured: run.profiles[run.phases.coordinate],
-            observed: peer.observed,
-            usage: peer.usage,
-          });
-          const reply = verifyResult(request, peer.result);
-          if (reply.status !== 'accepted')
-            throw new Error('Coordinator could not establish the requested evidence');
-          state.dialogue.push({ from: 'coordinator', to: 'specialist', result: reply });
+        if (consulting || result.status === 'ask-peer') {
+          pendingQuestions = await consultPeer(run, module, order, state, result, consulting);
           await save(state);
-          continue;
+          if (!consulting || !pendingQuestions.length) continue;
         }
-        if (result.status === 'ask-human') {
+        if (consulting || result.status === 'ask-human') {
           const key = digest({
             assignmentId: order.assignmentId,
             inputDigest: order.inputDigest,
-            questions: result.questions,
+            questions: pendingQuestions,
           });
           state.pending = {
             digest: key,
-            questions: result.questions,
+            questions: pendingQuestions,
             answerCommand:
               'lattice run answer ' +
               run.id +
@@ -165,7 +149,20 @@ async function processModule(
           attemptsWithoutDecision = 0;
           continue;
         }
+        if (stage === 'write-functional-spec') {
+          const draft = validateDraft(JSON.parse(result.outputs[0].content), order.inputs);
+          await DBOS.runStep(async () => {
+            const { validateBindings } = await import('../../packages/engines/specification/index.ts');
+            await validateBindings(run.id, draft);
+          }, { name: 'verify-functional-bindings' });
+        }
         if (stage === 'specify-module') {
+          if (authoring) {
+            const draft = state.outputs.find(output => output.path === module.id + '.functional.json')!;
+            const spec = assembleSpecification(validateDraft(JSON.parse(draft.content), order.inputs), JSON.parse(result.outputs[0].content));
+            // Preserve the model reply in dialogue. Only the assembled spec goes to downstream workers.
+            result.outputs = [{ ...result.outputs[0], content: JSON.stringify(spec) }];
+          }
           state.specification = await DBOS.runStep(
             async () => (await acceptSpecification(run, module, order.inputs, JSON.parse(result.outputs[0].content))).record,
             { name: 'verify-module-spec' },
@@ -195,7 +192,7 @@ async function processModule(
         const reason = (error as Error).message;
         if (
           corrections < 1 &&
-          /Invalid v1 worker result|Invalid module spec|Specification cites|Accepted result|Output outside assignment|Evidence locator outside|Superseded or mismatched worker result|not valid JSON|Unexpected token|Implementation typecheck failed/.test(
+          /Invalid v1 worker result|Invalid module spec|Field is outside the verified template|Reuse decision lacks|Reuse needs verified|New renderings receive|Duplicate criterion|Specification cites|Accepted result|Output outside assignment|Evidence locator outside|Superseded or mismatched worker result|not valid JSON|Unexpected token|Implementation typecheck failed/.test(
             reason,
           )
         ) {

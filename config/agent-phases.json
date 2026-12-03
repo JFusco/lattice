@@ -30,18 +30,26 @@
       "runner": "codex",
       "model": "gpt-6.2-astra",
       "effort": "xhigh"
+    },
+    "sourceLookup": {
+      "runner": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "medium"
     }
   },
   "phases": {
     "coordinate": "coordinator",
     "interpret-artifacts": "claudeSpecialist",
     "inspect-cms": "claudeSpecialist",
-    "specify-module": "claudeSpecialist",
+    "specify-module": "codexSpecialist",
     "implement-module-and-stories": "claudeSpecialist",
     "write-unit-tests": "testAuthor",
     "review-implementation": "independentReviewer",
     "review-cms-and-accessibility": "claudeSpecialist",
     "repair-implementation": "claudeSpecialist",
-    "adjudicate-review": "reviewCoordinator"
+    "adjudicate-review": "reviewCoordinator",
+    "write-functional-spec": "claudeSpecialist",
+    "consult-routine": "sourceLookup",
+    "consult-complex": "claudeSpecialist"
   }
 }

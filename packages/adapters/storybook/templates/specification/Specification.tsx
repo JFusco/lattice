@@ -3,6 +3,8 @@ import React from 'react';
 type SpecificationData = {
   name: string;
   revision: string;
+  overview?: string;
+  sections?: { id: string; heading: string; behavior: string }[];
   mapping?: { decision: string; reason: string };
   fields: {
     name: string;
@@ -12,7 +14,7 @@ type SpecificationData = {
     recommendedMaxCharacters?: number;
   }[];
   checks: string[];
-  criteria: { id: string; behavior: string; verification: string[] }[];
+  criteria: { id: string; category?: string; behavior: string; verification: string[] }[];
 };
 
 const verificationNames: Record<string, string> = { vitest: 'Vitest', browser: 'Browser', cms: 'CMS' };
@@ -70,6 +72,8 @@ export function SpecificationView({ data, parentStory }: { data: SpecificationDa
       </header>
       <section aria-labelledby="functional-specification">
         <h2 id="functional-specification">Functional specification</h2>
+        {data.overview && <p>{data.overview}</p>}
+        {data.sections?.map(section => <div key={section.id}><h3>{section.heading}</h3><p>{section.behavior}</p></div>)}
         {data.mapping && <p><span>{data.mapping.decision}</span> · {data.mapping.reason}</p>}
         {data.fields.length > 0 && (
           <>
@@ -93,6 +97,7 @@ export function SpecificationView({ data, parentStory }: { data: SpecificationDa
             </dl>
           </>
         )}
+        {!data.sections?.length && <>
         <h3>Checks</h3>
         <ul className="doc-grid doc-checks">
           {data.checks.map((check, index) => {
@@ -103,18 +108,23 @@ export function SpecificationView({ data, parentStory }: { data: SpecificationDa
             </li>;
           })}
         </ul>
+        </>}
       </section>
       <section aria-labelledby="acceptance-criteria">
         <h2 id="acceptance-criteria">Acceptance criteria</h2>
+        {Array.from(new Set(data.criteria.map(c => c.category))).map(category => <div key={category ?? 'shared'}>
+        {category && <h3>{category}</h3>}
         <dl className="doc-grid">
-          {data.criteria.map(({ id, behavior, verification }) => (
+          {data.criteria.filter(c => c.category === category).map(({ id, behavior, verification }) => (
             <div id={id} key={id} className="doc-card">
               <dt>{id}</dt>
-              <dd>{parentStory ? <a href={'?id=' + parentStory + '&viewMode=story#' + id}>Read the shared criterion</a> : behavior}</dd>
+              <dd>{behavior}</dd>
+              {parentStory && <dd><a href={'?id=' + parentStory + '&viewMode=story#' + encodeURIComponent(id)}>View criterion in template specification</a></dd>}
               <dd className="doc-meta">Verify with {verification.map((method) => verificationNames[method] ?? method).join(', ')}</dd>
             </div>
           ))}
         </dl>
+        </div>)}
       </section>
     </main>
   );
