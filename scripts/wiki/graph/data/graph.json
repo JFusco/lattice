@@ -2,11 +2,11 @@
   "version": 1,
   "wikiRoot": "wiki",
   "counts": {
-    "nodes": 16,
+    "nodes": 17,
     "edges": 34,
     "byType": {
       "index": 3,
-      "journal": 7,
+      "journal": 8,
       "plan": 3,
       "topic": 3
     }
@@ -39,8 +39,8 @@
       ],
       "bytes": 723,
       "degree": 7,
-      "x": 0.707107,
-      "y": 0.707107,
+      "x": 0.739009,
+      "y": 0.673696,
       "size": 8
     },
     {
@@ -58,8 +58,8 @@
       ],
       "bytes": 2018,
       "degree": 4,
-      "x": 0.382683,
-      "y": 0.92388,
+      "x": 0.445738,
+      "y": 0.895163,
       "size": 8
     },
     {
@@ -77,8 +77,8 @@
       ],
       "bytes": 951,
       "degree": 3,
-      "x": 0,
-      "y": 1,
+      "x": 0.092268,
+      "y": 0.995734,
       "size": 8
     },
     {
@@ -86,11 +86,18 @@
       "label": "Field guidance in Storybook",
       "type": "journal",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 418,
+      "githubRefs": [
+        {
+          "repository": "jfusco/lattice",
+          "kind": "issue",
+          "number": 13,
+          "url": "https://github.com/jfusco/lattice/issues/13"
+        }
+      ],
+      "bytes": 527,
       "degree": 1,
-      "x": -0.382683,
-      "y": 0.92388,
+      "x": -0.273663,
+      "y": 0.961826,
       "size": 8
     },
     {
@@ -98,11 +105,18 @@
       "label": "Git and wiki delivery",
       "type": "journal",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 743,
+      "githubRefs": [
+        {
+          "repository": "jfusco/lattice",
+          "kind": "issue",
+          "number": 3,
+          "url": "https://github.com/jfusco/lattice/issues/3"
+        }
+      ],
+      "bytes": 850,
       "degree": 1,
-      "x": -0.707107,
-      "y": 0.707107,
+      "x": -0.602635,
+      "y": 0.798017,
       "size": 8
     },
     {
@@ -110,11 +124,18 @@
       "label": "Shared code map",
       "type": "journal",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 612,
+      "githubRefs": [
+        {
+          "repository": "jfusco/lattice",
+          "kind": "issue",
+          "number": 4,
+          "url": "https://github.com/jfusco/lattice/issues/4"
+        }
+      ],
+      "bytes": 719,
       "degree": 1,
-      "x": -0.92388,
-      "y": 0.382683,
+      "x": -0.850217,
+      "y": 0.526432,
       "size": 8
     },
     {
@@ -122,11 +143,37 @@
       "label": "Dependency maintenance",
       "type": "journal",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 408,
+      "githubRefs": [
+        {
+          "repository": "jfusco/lattice",
+          "kind": "issue",
+          "number": 9,
+          "url": "https://github.com/jfusco/lattice/issues/9"
+        }
+      ],
+      "bytes": 515,
       "degree": 1,
-      "x": -1,
-      "y": 0,
+      "x": -0.982973,
+      "y": 0.18375,
+      "size": 8
+    },
+    {
+      "id": "wiki/journal/2026-12-03-pr-19-chore-graph-refresh-code-map.md",
+      "label": "PR #19: chore(graph): refresh code map",
+      "type": "journal",
+      "aliases": [],
+      "githubRefs": [
+        {
+          "repository": "jfusco/lattice",
+          "kind": "pull-request",
+          "number": 19,
+          "url": "https://github.com/jfusco/lattice/pull/19"
+        }
+      ],
+      "bytes": 447,
+      "degree": 0,
+      "x": -0.982973,
+      "y": -0.18375,
       "size": 8
     },
     {
@@ -137,8 +184,8 @@
       "githubRefs": [],
       "bytes": 3394,
       "degree": 2,
-      "x": 0.92388,
-      "y": 0.382683,
+      "x": 0.932472,
+      "y": 0.361242,
       "size": 12
     },
     {
@@ -149,8 +196,8 @@
       "githubRefs": [],
       "bytes": 743,
       "degree": 5,
-      "x": -0.92388,
-      "y": -0.382683,
+      "x": -0.850217,
+      "y": -0.526432,
       "size": 8
     },
     {
@@ -161,8 +208,8 @@
       "githubRefs": [],
       "bytes": 594,
       "degree": 3,
-      "x": -0.707107,
-      "y": -0.707107,
+      "x": -0.602635,
+      "y": -0.798017,
       "size": 8
     },
     {
@@ -173,8 +220,8 @@
       "githubRefs": [],
       "bytes": 951,
       "degree": 4,
-      "x": -0.382683,
-      "y": -0.92388,
+      "x": -0.273663,
+      "y": -0.961826,
       "size": 8
     },
     {
@@ -185,8 +232,8 @@
       "githubRefs": [],
       "bytes": 1639,
       "degree": 5,
-      "x": 0,
-      "y": -1,
+      "x": 0.092268,
+      "y": -0.995734,
       "size": 12
     },
     {
@@ -197,8 +244,8 @@
       "githubRefs": [],
       "bytes": 3326,
       "degree": 6,
-      "x": 0.382683,
-      "y": -0.92388,
+      "x": 0.445738,
+      "y": -0.895163,
       "size": 8
     },
     {
@@ -209,8 +256,8 @@
       "githubRefs": [],
       "bytes": 5345,
       "degree": 9,
-      "x": 0.707107,
-      "y": -0.707107,
+      "x": 0.739009,
+      "y": -0.673696,
       "size": 8
     },
     {
@@ -221,8 +268,8 @@
       "githubRefs": [],
       "bytes": 10483,
       "degree": 14,
-      "x": 0.92388,
-      "y": -0.382683,
+      "x": 0.932472,
+      "y": -0.361242,
       "size": 8
     }
   ],
