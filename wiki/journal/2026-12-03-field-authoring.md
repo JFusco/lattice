@@ -1,5 +1,7 @@
 ---
 topics: [module-delivery]
+issue: 'https://github.com/jfusco/lattice/issues/13'
+issues: ['https://github.com/jfusco/lattice/issues/13']
 ---
 
 # Field guidance in Storybook
