@@ -1,5 +1,7 @@
 ---
 topics: [module-delivery]
+issue: 'https://github.com/jfusco/lattice/issues/3'
+issues: ['https://github.com/jfusco/lattice/issues/3']
 ---
 
 # Git and wiki delivery

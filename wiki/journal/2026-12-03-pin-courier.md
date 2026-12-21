@@ -1,5 +1,7 @@
 ---
 topics: [module-delivery]
+issue: 'https://github.com/jfusco/lattice/issues/9'
+issues: ['https://github.com/jfusco/lattice/issues/9']
 ---
 
 # Dependency maintenance
